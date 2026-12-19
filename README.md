@@ -34,7 +34,7 @@ Playwright needs its browsers once: `npx playwright install chromium`.
 
 ```
 src/
-  app/           routes only: (auth)/, (app)/, api/ (BFF), serwist/, offline/
+  app/           routes only: (auth)/, (app)/, api/ (BFF), offline/, sw.ts (built to public/sw.js)
   features/      one folder per feature: api.ts (service), hooks, components
   entries/       entry-type registry (V2-ready)
   components/    ui/ (shadcn primitives), shared/ (app-wide), providers/
