@@ -1,4 +1,3 @@
-import { withSerwist } from "@serwist/turbopack";
 import type { NextConfig } from "next";
 
 /** Applied to every response. CSP is added once the sign-in providers' script hosts are confirmed (Q2). */
@@ -26,11 +25,11 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: SECURITY_HEADERS },
       {
         // The browser must always check for a new service worker.
-        source: "/serwist/:path*",
+        source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
       },
     ];
   },
 };
 
-export default withSerwist(nextConfig);
+export default nextConfig;

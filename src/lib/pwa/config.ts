@@ -1,3 +1,3 @@
-/** Where the service worker is served from (src/app/serwist/[path]/route.ts). */
-export const SERVICE_WORKER_URL = "/serwist/sw.js";
+/** Built into public/ by scripts/build-sw.mjs after `next build` (D10). */
+export const SERVICE_WORKER_URL = "/sw.js";
 export const SERVICE_WORKER_SCOPE = "/";

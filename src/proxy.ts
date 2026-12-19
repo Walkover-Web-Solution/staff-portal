@@ -23,6 +23,6 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Skip BFF routes, Next internals, the service worker, manifest and static files.
   matcher: [
-    "/((?!api/|_next/|serwist/|manifest.webmanifest|icons/|favicon.ico|robots.txt|.*\\.[a-z0-9]+$).*)",
+    "/((?!api/|_next/|manifest.webmanifest|icons/|favicon.ico|robots.txt|.*\\.[a-z0-9]+$).*)",
   ],
 };
