@@ -47,3 +47,6 @@ next-env.d.ts
 # local env (never commit secrets)
 .env*.local
 !.env.example
+
+# Embarko: which live version this checkout was deployed from (per machine)
+.embarko-base
