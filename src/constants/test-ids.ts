@@ -17,4 +17,8 @@ export const TEST_IDS = {
   offlineBanner: "offline-banner",
   offlineRetry: "offline-retry",
   logoutButton: "logout-button",
+  otpLoginButton: "otp-login-button",
+  otpInput: "otp-input",
+  otpSubmit: "otp-submit",
+  otpResend: "otp-resend",
 } as const;
