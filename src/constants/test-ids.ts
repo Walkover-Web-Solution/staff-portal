@@ -1,0 +1,20 @@
+/** Stable data-testid values for tests and AI agents. */
+export const TEST_IDS = {
+  skipLink: "skip-to-content",
+  appHeader: "app-header",
+  pageTitle: "page-title",
+  pageHint: "page-hint",
+  emptyState: "empty-state",
+  emptyStateAction: "empty-state-action",
+  errorState: "error-state",
+  errorRetry: "error-retry",
+  loadingState: "loading-state",
+  confirmDialog: "confirm-dialog",
+  confirmDialogConfirm: "confirm-dialog-confirm",
+  confirmDialogCancel: "confirm-dialog-cancel",
+  updateBanner: "update-banner",
+  updateReload: "update-reload",
+  offlineBanner: "offline-banner",
+  offlineRetry: "offline-retry",
+  logoutButton: "logout-button",
+} as const;

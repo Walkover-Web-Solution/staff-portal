@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "giddh_dev": {
+      "type": "http",
+      "url": "https://mcp.docstar.io/connector/giddh_dev"
+    }
+  }
+}

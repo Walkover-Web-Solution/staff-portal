@@ -1,0 +1,61 @@
+# Decisions
+
+Each decision says what we chose, why, and what would change it.
+
+## D1. Develop against the test API only (2026-12-19)
+
+- **Choice:** dev and preview use `apitest.giddh.com`. Production hosts are configured but off until the test MCP and docs are verified.
+- **Why:** the owner's instruction. The repo's own rule is the same: test first, never write to production without explicit approval.
+
+## D2. OTP login uses the MSG91 widget and `POST /v2/auth-login` (2026-12-19)
+
+- **Choice:** load the MSG91 `otp-provider.js` widget with `widgetId` and `tokenAuth` from `BrandConfig`. On success, send `{ accessToken: data.message }` to the BFF, which calls `v2/auth-login`.
+- **Why:** this is how the Giddh Panel logs in with OTP on the web (`login.component.ts:557-624`). The mobile docs' `v2/login` is not in the Giddh repo. Reading the ids from config keeps it white-label ready, as the panel does.
+- **Revisit if:** the new widget returns its token differently (Q2).
+
+## D3. Sliding session renewal in the BFF (2026-12-19)
+
+- **Choice:** the session id stays in a sealed httpOnly cookie with its `expiresAt`. On any API request through the BFF:
+  1. Already expired: clear cookies and return 401, and the app goes to `/login?reason=expired`.
+  2. Less than 24 h left: call `PUT /users/{u}/increment-session` once (de-duplicated per session), then store the returned `body.session` and its new expiry.
+  3. Giddh answers 401 or `SESSION_EXPIRED_OR_INVALID`: same as 1.
+- **Why:** test sessions last 48 h. An installed PWA is opened now and then from the home screen, and a hard 48 h expiry would mean signing in with an OTP almost every visit. The Giddh Panel already renews the same way (`header.component.ts:1753`), so the backend supports it. A session that's left unused still expires on its own.
+- **Confirmed by the test docs:** a 200 response returns a full login body with a new `session`, and a dead session returns 401 `SESSION_EXPIRED_OR_INVALID`.
+- **Revisit if:** `increment-session` behaves differently on test (to check during the auth step, on the test API only), or security asks for a hard maximum session age.
+
+## D4. Branch context follows the Giddh Panel (2026-12-19, provisional)
+
+- **Choice:** when the selected company has more than one branch and a branch is chosen, the BFF adds `branchUniqueName=<branch>` to every company call. In company mode it adds none.
+- **Why:** it's the only branch rule verified in the Giddh repo (`http.interceptor.ts:257`). What the mobile app does is unknown.
+- **Revisit when:** Q5 is answered or a multi-branch test company is available.
+
+## D5. Receipt images go through the BFF (2026-12-19)
+
+- **Choice:** `<img>` points at `/api/companies/{c}/images/{file}`. The BFF streams the image from Giddh with the session header.
+- **Why:** it keeps the API host and region server-side, works for white-label `apiDomain`, and doesn't depend on the image endpoint staying public.
+
+## D6. White label: one `BrandConfig`, Giddh defaults in V1 (2026-12-19)
+
+- **Choice:** every brand value (name, emails, Calendly, logos, colours, Google and MSG91 ids, API hosts) is read from one `BrandConfig`. V1 fills it with Giddh defaults. A later step loads it from `GET <apiUrl>white-label` per host, with a cache expiry. The manifest and icons come from a route handler.
+- **Why:** the owner asked for white-label support, and the panel's rules forbid hard-coded brand text. Designing for it now avoids rewriting screens later.
+
+## D7. The service worker never caches our API (2026-12-19)
+
+- **Choice:** `/api/*` is `NetworkOnly` in `src/app/sw.ts`, ahead of Serwist's default rules. Pages and static assets use Serwist's defaults. A failed page load shows the precached `/offline` page. The service worker is off in development.
+- **Why:** claims and receipts are private, and a phone or office PC may be shared. V1 asks for an offline fallback, not offline data. Data is fetched in the browser through the BFF, so cached pages hold only the app shell.
+- **Update flow:** `skipWaiting: false`. When a new version is waiting, a toast offers "Update now". The page reloads only after the user taps it, so a half-filled form is never lost. `reloadOnOnline` is off for the same reason.
+
+## D8. Architecture rules are enforced by lint (2026-12-19)
+
+- `process.env` is allowed only in `src/config/env.ts` (plus the Next, Playwright and service worker configs).
+- `fetch` is not allowed in pages, layouts or components. The browser uses `lib/api/http-client.ts`, and the server uses `lib/api/giddh-client.ts`.
+- Giddh paths live only in `constants/giddh-api.ts`, page URLs in `constants/routes.ts`, text in `messages/`, and test ids in `constants/test-ids.ts`.
+
+## D9. Scaffold stack choices (2026-12-19)
+
+- **Next.js 16.5 with Cache Components.** Anything that reads the session cookie renders inside `<Suspense>`. `proxy.ts` only checks that the cookie exists; `requireSession()` and `withSession()` validate it.
+- **Session cookie:** sealed with iron-session, httpOnly, `SameSite=Lax`, `Secure` in production, and it expires with the Giddh session. The browser sees only `PublicSession` (user, company, branch, region), never the session id.
+- **Serwist via `@serwist/turbopack`** with `esbuild-wasm`. Native esbuild needs an npm install script, which is not approved. Only `GET` and `generateStaticParams` are re-exported, because segment options aren't allowed with Cache Components. The worker is built at runtime on its first request in production.
+- **shadcn/ui** uses the `radix-nova` preset with the light theme only (`next-themes` removed). Brand colours are CSS variables set from `BrandConfig` on `<html>`.
+- **Icons in `public/icons` are placeholders** ("PC" on Giddh blue) until the real Giddh or tenant logos are supplied.
+- **No CSP yet.** It is added once the script hosts for MSG91 and Google sign-in are confirmed (Q2), so it can list exactly those.
