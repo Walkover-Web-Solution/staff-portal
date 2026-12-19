@@ -44,6 +44,7 @@ const eslintConfig = defineConfig([
   },
   globalIgnores([
     ".next/**",
+    "public/sw.js",
     "out/**",
     "build/**",
     "next-env.d.ts",

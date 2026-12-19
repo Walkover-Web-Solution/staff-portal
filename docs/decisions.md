@@ -59,3 +59,9 @@ Each decision says what we chose, why, and what would change it.
 - **shadcn/ui** uses the `radix-nova` preset with the light theme only (`next-themes` removed). Brand colours are CSS variables set from `BrandConfig` on `<html>`.
 - **Icons in `public/icons` are placeholders** ("PC" on Giddh blue) until the real Giddh or tenant logos are supplied.
 - **No CSP yet.** It is added once the script hosts for MSG91 and Google sign-in are confirmed (Q2), so it can list exactly those.
+
+## D10. The service worker is built at build time (2026-12-19)
+
+- **Choice:** `scripts/build-sw.mjs` runs after `next build`. It bundles `src/app/sw.ts` with esbuild-wasm, injects the precache list (Next static files, `public/`, and `/offline` with a new revision each build), and writes `public/sw.js`, which is served as a plain file with `Cache-Control: no-cache`. This replaces the `@serwist/turbopack` route handler from D9. `@serwist/turbopack` is still used for its worker defaults and React provider.
+- **Why:** the route built the worker on its first request in production, which ran esbuild in the live server. On Embarko the esbuild process was stopped (most likely by the 256 MB memory cap), so `/serwist/sw.js` returned 500 and the service worker never registered. Building it once at build time also cuts the server's memory from about 177 MB to about 129 MB.
+- **Checked:** locally on a production build, the worker registers from `/sw.js`, precaches 34 files including `/offline`, shows the offline page for an unvisited URL when the server is down, and never answers `/api/*` from a cache.
