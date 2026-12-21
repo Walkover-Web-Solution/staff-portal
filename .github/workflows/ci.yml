@@ -47,6 +47,9 @@ jobs:
       - name: Run Playwright (builds and starts the app)
         run: |
           export SESSION_PASSWORD="$(openssl rand -base64 32)"
+          # Placeholders: the smoke tests only check the sign-in button renders (D11).
+          export MSG91_OTP_WIDGET_ID="ci-placeholder-widget"
+          export MSG91_OTP_TOKEN_AUTH="ci-placeholder-token"
           npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()
