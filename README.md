@@ -9,7 +9,7 @@ A web and PWA app where staff submit accounting entries for approval. V1 brings 
 
 1. Use Node 24 or newer.
 2. Run `npm install`.
-3. Copy `.env.example` to `.env.local` and set `SESSION_PASSWORD` to 32 or more random characters (`openssl rand -base64 32`).
+3. Copy `.env.example` to `.env.local` and fill in the MSG91 widget values.
 4. Run `npm run dev` and open http://localhost:3000.
 
 The app talks only to the Giddh **test** API (`GIDDH_API_URL`, decision D1).
@@ -34,7 +34,7 @@ Playwright needs its browsers once: `npx playwright install chromium`.
 
 ```
 src/
-  app/           routes only: (auth)/, (app)/, api/ (BFF), offline/, sw.ts (built to public/sw.js)
+  app/           routes only: (auth)/, (app)/, offline/, sw.ts (built to public/sw.js)
   features/      one folder per feature: api.ts (service), hooks, components
   entries/       entry-type registry (V2-ready)
   components/    ui/ (shadcn primitives), shared/ (app-wide), providers/
@@ -47,6 +47,6 @@ src/
 
 ## How a request flows
 
-Browser → `apiClient` (`lib/api/http-client.ts`) → BFF route in `app/api/*` wrapped in `withSession()` → `giddhRequest()` (`lib/api/giddh-client.ts`) → Giddh.
+Component → feature hook (for example `useAuthApi()`) → `createGiddhClient()` (`lib/api/giddh-client.ts`) → Giddh API, straight from the browser (decision D12).
 
-The Giddh session id stays in a sealed httpOnly cookie and never reaches the browser. Renewal follows decision D3.
+The Giddh host comes from env through `getClientConfig()` on the server. The session is kept in `localStorage`, `SessionGate` guards signed-in pages, and renewal follows decision D3.

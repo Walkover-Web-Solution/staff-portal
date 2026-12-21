@@ -19,10 +19,12 @@ const serwist = new Serwist({
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching: [
-    // Decision D7: never cache our API. Claims and receipts are private and the
-    // device may be shared; offline shows the fallback page instead of stale data.
+    // Decisions D7 and D12: never cache Giddh API calls. The browser calls Giddh
+    // directly, so every cross-origin fetch goes to the network only. Claims and
+    // receipts are private and the device may be shared; offline shows the
+    // fallback page instead of stale data.
     {
-      matcher: ({ sameOrigin, url }) => sameOrigin && url.pathname.startsWith("/api/"),
+      matcher: ({ request, sameOrigin }) => !sameOrigin && request.destination === "",
       handler: new NetworkOnly(),
     },
     ...defaultCache,

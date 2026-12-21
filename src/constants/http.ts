@@ -1,10 +1,7 @@
-/** Headers shared by our browser client and BFF. */
+/** Headers the Giddh client sends. */
 export const HTTP_HEADER = {
-  /** Browser timezone offset in minutes (Date#getTimezoneOffset), forwarded to Giddh as `z`. */
-  timezoneOffset: "x-timezone-offset",
   giddhSession: "Session-Id",
   giddhAccessToken: "Access-Token",
-  retryAfter: "retry-after",
 } as const;
 
 export const HTTP_STATUS = {
