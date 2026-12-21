@@ -249,3 +249,13 @@ Notes: each day group carries `closingBalance` per type (expense / sales / **dep
 - **Q16 (new, blocking for the form):** `baseAccount` (payment mode) is not stored by `generate`. Is that intended (the approver sets it), or does the API expect a different field? If it's ignored, should the web form still ask for a payment mode? The mobile app requires it.
 - **Q17 (new):** `client-report` groups include `deposit` totals. Can a claim submitter ever see deposit entries, and what should the UI call them?
 - **Q18 (new, security):** receipt images are public by URL (`company/:c/image/:file` needs no auth).
+
+## 9. MSG91 sign-in test (2026-12-21)
+
+Widget `366c…3033` ("AdminPanelHighRateLimit", MSG91 company 40411) is email only, with 4-digit codes. On the test API:
+
+1. The widget sent the code to the test email and accepted it (`verifyOtp` → `type: "success"`, `message` is a JWT).
+2. The BFF sent `{ accessToken: <that JWT> }` to `POST /v2/auth-login` on `apitest.giddh.com`, as the panel does (D2).
+3. Giddh answered **401 `INVALID_REQUEST` "Invalid access token provided."**, the same answer as for a made-up token. Tried twice with fresh codes.
+
+- **Q19 (new, blocking for sign-in):** why does the test API reject this widget's token? Is `apitest.giddh.com` set up to verify tokens from MSG91 company 40411 / this widget? Does `auth-login` need more fields for an email token (`emailId`, `emailIdAccessToken`, `emailIdAuthType`, `type`)? We send only `accessToken`, as the panel does, and will not guess the others.

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { TWO_FACTOR_STATUS_CODE } from "@/constants/giddh-api";
 import { toRegion } from "@/constants/regions";
 import { fromApiDateTime } from "@/lib/formatters/date";
 
@@ -18,6 +19,27 @@ export const giddhLoginBodySchema = z.object({
   session: z.object({ id: z.string().min(1), expiresAt: z.string().min(1) }),
   loggedInRegion: z.string().optional(),
 });
+
+/** Login answered with "verify your mobile first" (discovery §3, 2FA). */
+export const giddhTwoFactorBodySchema = z.object({
+  statusCode: z.literal(TWO_FACTOR_STATUS_CODE),
+  contactNumber: z.coerce.string().min(1),
+  countryCode: z.coerce.string().min(1),
+});
+
+export type GiddhTwoFactorBody = z.infer<typeof giddhTwoFactorBodySchema>;
+
+/** What the login route tells the browser to do next. */
+export type OtpLoginResult = { next: "home" } | { next: "verify" };
+
+/** A login body is either a session or a two-factor challenge. */
+export function parseLoginBody(
+  body: unknown,
+): { kind: "session"; body: GiddhLoginBody } | { kind: "twoFactor"; body: GiddhTwoFactorBody } {
+  const twoFactor = giddhTwoFactorBodySchema.safeParse(body);
+  if (twoFactor.success) return { kind: "twoFactor", body: twoFactor.data };
+  return { kind: "session", body: giddhLoginBodySchema.parse(body) };
+}
 
 export type GiddhLoginBody = z.infer<typeof giddhLoginBodySchema>;
 

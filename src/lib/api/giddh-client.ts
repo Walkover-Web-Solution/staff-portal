@@ -106,7 +106,7 @@ export async function giddhRequest<T>(request: GiddhRequest): Promise<T> {
   }
   const envelope = await parseEnvelope<T>(response);
   if (!response.ok || envelope?.status !== GIDDH_STATUS.success) {
-    throw fromGiddhResponse(response.status, envelope);
+    throw fromGiddhResponse(response.status, envelope, Boolean(request.session));
   }
   return envelope.body as T;
 }
