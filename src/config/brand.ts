@@ -17,12 +17,6 @@ export type BrandConfig = {
   calendlyUrl: string;
   theme: BrandTheme;
   isGiddhDomain: boolean;
-  /**
-   * MSG91 OTP widget (decision D2). Both values are sent to the browser to start
-   * the widget, so they are public by design, as in Giddh's white-label response.
-   */
-  otpWidgetId: string;
-  otpTokenAuth: string;
 };
 
 export const GIDDH_BRAND: BrandConfig = {
@@ -35,8 +29,6 @@ export const GIDDH_BRAND: BrandConfig = {
   calendlyUrl: "https://calendly.com/sales-accounting-software/talk-to-sale",
   theme: { primary: "#005cbb", primaryForeground: "#ffffff" },
   isGiddhDomain: true,
-  otpWidgetId: "366c646b6e52343435373033",
-  otpTokenAuth: "404119T9oILVzu6p6b12a155P1",
 };
 
 export function getBrandConfig(): BrandConfig {

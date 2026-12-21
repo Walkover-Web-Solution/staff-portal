@@ -7,10 +7,10 @@ Each decision says what we chose, why, and what would change it.
 - **Choice:** dev and preview use `apitest.giddh.com`. Production hosts are configured but off until the test MCP and docs are verified.
 - **Why:** the owner's instruction. The repo's own rule is the same: test first, never write to production without explicit approval.
 
-## D2. OTP login uses the MSG91 widget and `POST /v2/auth-login` (2026-12-19)
+## D2. OTP login uses the MSG91 widget and `POST /v2/auth-login` (2026-12-19, confirmed 2026-12-21)
 
-- **Choice:** load the MSG91 `otp-provider.js` widget with `widgetId` and `tokenAuth` from `BrandConfig`. On success, send `{ accessToken: data.message }` to the BFF, which calls `v2/auth-login`.
-- **Why:** this is how the Giddh Panel logs in with OTP on the web (`login.component.ts:557-624`). The mobile docs' `v2/login` is not in the Giddh repo. Reading the ids from config keeps it white-label ready, as the panel does.
+- **Choice:** load the MSG91 `otp-provider.js` widget with `widgetId` and `tokenAuth` from env (D11). On success, send `{ accessToken: data.message }` to the BFF, which calls `v2/auth-login`.
+- **Why:** this is the call the Giddh test panel makes (`login.component.ts:557-624`), and on 2026-12-21 it signed in on `apitest.giddh.com` with a token from widget `3368…3239` (MSG91 company 205968). The API usage guide names `v2/login`; it also exists on the test API and answers the same way to a missing or invalid token, but only `v2/auth-login` has been seen to succeed. MSG91 tokens work once: a replayed token gets 401 "Invalid access token provided.", so never retry or replay a sign-in call. Reading the ids from config keeps it white-label ready, as the panel does.
 - **Revisit if:** the new widget returns its token differently (Q2).
 
 ## D3. Sliding session renewal in the BFF (2026-12-19)
@@ -65,3 +65,9 @@ Each decision says what we chose, why, and what would change it.
 - **Choice:** `scripts/build-sw.mjs` runs after `next build`. It bundles `src/app/sw.ts` with esbuild-wasm, injects the precache list (Next static files, `public/`, and `/offline` with a new revision each build), and writes `public/sw.js`, which is served as a plain file with `Cache-Control: no-cache`. This replaces the `@serwist/turbopack` route handler from D9. `@serwist/turbopack` is still used for its worker defaults and React provider.
 - **Why:** the route built the worker on its first request in production, which ran esbuild in the live server. On Embarko the esbuild process was stopped (most likely by the 256 MB memory cap), so `/serwist/sw.js` returned 500 and the service worker never registered. Building it once at build time also cuts the server's memory from about 177 MB to about 129 MB.
 - **Checked:** locally on a production build, the worker registers from `/sw.js`, precaches 34 files including `/offline`, shows the offline page for an unvisited URL when the server is down, and never answers `/api/*` from a cache.
+
+## D11. MSG91 widget settings come from env, read per request (2026-12-21)
+
+- **Choice:** `MSG91_OTP_WIDGET_ID` and `MSG91_OTP_TOKEN_AUTH` are read by `getOtpWidgetConfig()` in `src/config/otp-widget.ts`, after `connection()`, inside `<Suspense>` on the sign-in page. They are no longer hardcoded in `BrandConfig`. If either is missing, the page shows "Sign-in is not set up yet" instead of the button.
+- **Why:** the Giddh panel also takes its widget from per-environment settings, and the widget must match the API host. The first widget (`366c…3033`) was refused by `apitest.giddh.com` (Q19). Reading at request time means changing the host's env vars needs only a restart, not a rebuild.
+- **Later:** when tenant settings load from the white-label API (D6), a tenant's widget overrides these env values.

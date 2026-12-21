@@ -16,7 +16,7 @@ const requestSchema = z.object({ accessToken: z.string().trim().min(1) });
 
 /**
  * Decision D2: the MSG91 widget verified the user in the browser and gave us
- * its access token. Giddh's v2/auth-login turns it into a session, or asks for 2FA.
+ * its access token. Giddh's v2/auth-login (as the Giddh test panel calls it) turns it into a session, or asks for 2FA.
  */
 export async function POST(request: NextRequest): Promise<Response> {
   try {
