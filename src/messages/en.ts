@@ -24,6 +24,7 @@ export const en = {
     loginWidgetLoading: "Loading sign-in…",
     loginWidgetFailed: "Sign-in could not load. Check your connection and reload the page.",
     loginFailed: "Could not sign in. Please try again.",
+    loginNotConfigured: "Sign-in is not set up yet. Please contact support.",
     verifyTitle: "Enter the code",
     verifyHint: "We sent a code to {contact}. Enter it to finish signing in.",
     otpLabel: "Code",
