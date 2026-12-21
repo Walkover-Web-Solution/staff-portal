@@ -6,7 +6,7 @@ export type GiddhEnvelope<T> = {
   message?: string;
 };
 
-/** Error codes our BFF returns to the browser. */
+/** Error codes the app uses for every failure it shows. */
 export const APP_ERROR_CODE = {
   unauthorized: "unauthorized",
   network: "network",
@@ -16,6 +16,3 @@ export const APP_ERROR_CODE = {
   unknown: "unknown",
 } as const;
 export type AppErrorCode = (typeof APP_ERROR_CODE)[keyof typeof APP_ERROR_CODE];
-
-/** Error body our BFF sends: { error: { code, message } }. */
-export type AppErrorBody = { error: { code: AppErrorCode; message: string } };

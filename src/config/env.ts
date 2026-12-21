@@ -18,7 +18,6 @@ const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   GIDDH_API_URL: z.url().default("https://apitest.giddh.com"),
   GIDDH_API_URL_UK: optionalUrl.default(""),
-  SESSION_PASSWORD: z.string().min(32, "SESSION_PASSWORD must be at least 32 characters"),
   GOOGLE_CLIENT_ID: optionalText,
   MSG91_OTP_WIDGET_ID: optionalText,
   MSG91_OTP_TOKEN_AUTH: optionalText,

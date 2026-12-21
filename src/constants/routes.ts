@@ -15,15 +15,3 @@ export const ROUTES = {
 
 /** Why the sign-in page was opened; shown as a one-line notice. */
 export const LOGIN_REASON = { expired: "expired" } as const;
-
-/** Pages a signed-out visitor may open. */
-export const PUBLIC_ROUTES: readonly string[] = [ROUTES.login, ROUTES.verifyOtp, ROUTES.offline];
-
-/** Our own BFF endpoints, called only from feature services. */
-export const API_ROUTES = {
-  session: "/api/auth/session",
-  logout: "/api/auth/logout",
-  otpLogin: "/api/auth/otp-login",
-  verifyOtp: "/api/auth/verify-otp",
-  resendOtp: "/api/auth/resend-otp",
-} as const;

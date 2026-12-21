@@ -9,18 +9,18 @@ import { ROUTES } from "@/constants/routes";
 import { TEST_IDS } from "@/constants/test-ids";
 import { messages } from "@/messages";
 
-import { authApi } from "../api";
+import { useAuthApi } from "../api";
 
 export function LogoutButton() {
   const router = useRouter();
+  const authApi = useAuthApi();
   const [pending, startTransition] = useTransition();
 
   const logout = () =>
     startTransition(async () => {
-      // The BFF clears cookies even if Giddh fails, so we always leave.
-      await authApi.logout().catch(() => undefined);
+      // logout() signs out on this device even if Giddh fails, so we always leave.
+      await authApi.logout();
       router.replace(ROUTES.login);
-      router.refresh();
     });
 
   return (

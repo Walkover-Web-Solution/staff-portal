@@ -10,7 +10,7 @@ import { TEST_IDS } from "@/constants/test-ids";
 import { AppError } from "@/lib/api";
 import { messages } from "@/messages";
 
-import { authApi } from "../api";
+import { useAuthApi } from "../api";
 import { loadMsg91Widget, openMsg91Widget } from "../lib/msg91-widget";
 
 type OtpLoginButtonProps = { widgetId: string; tokenAuth: string };
@@ -20,6 +20,7 @@ type WidgetState = "loading" | "ready" | "failed";
 /** Email or mobile OTP sign-in through the MSG91 widget (feature A2, decision D2). */
 export function OtpLoginButton({ widgetId, tokenAuth }: OtpLoginButtonProps) {
   const router = useRouter();
+  const authApi = useAuthApi();
   const [widget, setWidget] = useState<WidgetState>("loading");
   const [pending, startTransition] = useTransition();
 
@@ -46,7 +47,6 @@ export function OtpLoginButton({ widgetId, tokenAuth }: OtpLoginButtonProps) {
       try {
         const result = await authApi.otpLogin(accessToken);
         router.replace(result.next === "verify" ? ROUTES.verifyOtp : ROUTES.pettyCash);
-        router.refresh();
       } catch (error) {
         toast.error(error instanceof AppError ? error.message : messages.auth.loginFailed);
       }

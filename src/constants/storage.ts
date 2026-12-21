@@ -1,5 +1,8 @@
-/** Cookie names. The session cookie is httpOnly and sealed (decision D3). */
-export const COOKIE = {
+/**
+ * Browser storage keys (decision D12). The Giddh session lives in localStorage,
+ * where page scripts can read it, as in the mobile app.
+ */
+export const STORAGE_KEY = {
   session: "pc_session",
   pendingTwoFactor: "pc_2fa",
 } as const;

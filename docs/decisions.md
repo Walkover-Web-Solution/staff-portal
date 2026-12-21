@@ -9,11 +9,11 @@ Each decision says what we chose, why, and what would change it.
 
 ## D2. OTP login uses the MSG91 widget and `POST /v2/auth-login` (2026-12-19, confirmed 2026-12-21)
 
-- **Choice:** load the MSG91 `otp-provider.js` widget with `widgetId` and `tokenAuth` from env (D11). On success, send `{ accessToken: data.message }` to the BFF, which calls `v2/auth-login`.
+- **Choice:** load the MSG91 `otp-provider.js` widget with `widgetId` and `tokenAuth` from env (D11). On success, the browser sends `{ accessToken: data.message }` straight to Giddh's `v2/auth-login` (D12).
 - **Why:** this is the call the Giddh test panel makes (`login.component.ts:557-624`), and on 2026-12-21 it signed in on `apitest.giddh.com` with a token from widget `3368…3239` (MSG91 company 205968). The API usage guide names `v2/login`; it also exists on the test API and answers the same way to a missing or invalid token, but only `v2/auth-login` has been seen to succeed. MSG91 tokens work once: a replayed token gets 401 "Invalid access token provided.", so never retry or replay a sign-in call. Reading the ids from config keeps it white-label ready, as the panel does.
 - **Revisit if:** the new widget returns its token differently (Q2).
 
-## D3. Sliding session renewal in the BFF (2026-12-19)
+## D3. Sliding session renewal (2026-12-19, moved to the browser by D12)
 
 - **Choice:** the session id stays in a sealed httpOnly cookie with its `expiresAt`. On any API request through the BFF:
   1. Already expired: clear cookies and return 401, and the app goes to `/login?reason=expired`.
@@ -29,7 +29,7 @@ Each decision says what we chose, why, and what would change it.
 - **Why:** it's the only branch rule verified in the Giddh repo (`http.interceptor.ts:257`). What the mobile app does is unknown.
 - **Revisit when:** Q5 is answered or a multi-branch test company is available.
 
-## D5. Receipt images go through the BFF (2026-12-19)
+## D5. Receipt images go through the BFF (2026-12-19, superseded by D12)
 
 - **Choice:** `<img>` points at `/api/companies/{c}/images/{file}`. The BFF streams the image from Giddh with the session header.
 - **Why:** it keeps the API host and region server-side, works for white-label `apiDomain`, and doesn't depend on the image endpoint staying public.
@@ -39,7 +39,7 @@ Each decision says what we chose, why, and what would change it.
 - **Choice:** every brand value (name, emails, Calendly, logos, colours, Google and MSG91 ids, API hosts) is read from one `BrandConfig`. V1 fills it with Giddh defaults. A later step loads it from `GET <apiUrl>white-label` per host, with a cache expiry. The manifest and icons come from a route handler.
 - **Why:** the owner asked for white-label support, and the panel's rules forbid hard-coded brand text. Designing for it now avoids rewriting screens later.
 
-## D7. The service worker never caches our API (2026-12-19)
+## D7. The service worker never caches API data (2026-12-19, rule updated by D12)
 
 - **Choice:** `/api/*` is `NetworkOnly` in `src/app/sw.ts`, ahead of Serwist's default rules. Pages and static assets use Serwist's defaults. A failed page load shows the precached `/offline` page. The service worker is off in development.
 - **Why:** claims and receipts are private, and a phone or office PC may be shared. V1 asks for an offline fallback, not offline data. Data is fetched in the browser through the BFF, so cached pages hold only the app shell.
@@ -71,3 +71,15 @@ Each decision says what we chose, why, and what would change it.
 - **Choice:** `MSG91_OTP_WIDGET_ID` and `MSG91_OTP_TOKEN_AUTH` are read by `getOtpWidgetConfig()` in `src/config/otp-widget.ts`, after `connection()`, inside `<Suspense>` on the sign-in page. They are no longer hardcoded in `BrandConfig`. If either is missing, the page shows "Sign-in is not set up yet" instead of the button.
 - **Why:** the Giddh panel also takes its widget from per-environment settings, and the widget must match the API host. The first widget (`366c…3033`) was refused by `apitest.giddh.com` (Q19). Reading at request time means changing the host's env vars needs only a restart, not a rebuild.
 - **Later:** when tenant settings load from the white-label API (D6), a tenant's widget overrides these env values.
+
+## D12. The browser calls the Giddh API directly; the session lives in localStorage (2026-12-21)
+
+- **Choice:** the app owner asked for every call to go from the browser straight to the Giddh API (for example `https://apitest.giddh.com/v2/auth-login`), not through our own `/api/*` routes. So:
+  - `createGiddhClient()` in `src/lib/api/giddh-client.ts` is the only code that calls Giddh. It adds `lang`, `z` and `branchUniqueName` (D4) and the `Session-Id` header, and never retries (an MSG91 token works once, D2). Components get it through `GiddhClientProvider` and feature hooks such as `useAuthApi()`.
+  - The Giddh host comes from env through the server: `getClientConfig()` (`src/config/client-config.ts`) reads it per request inside `<Suspense>` and passes it down as props, so only `env.ts` reads `process.env`.
+  - The session (id, expiry, region, user, company, branch) is stored in `localStorage` (`pc_session`), as in the mobile app. The pending two-factor step lives in `sessionStorage` (`pc_2fa`) for 10 minutes.
+  - Signed-in pages are guarded in the browser by `SessionGate`, which also renews the session when less than 24 h is left (D3). `proxy.ts`, every `/api/*` route, the sealed cookie and `iron-session` are removed, and so is `SESSION_PASSWORD`.
+  - The service worker sends every cross-origin fetch to the network only, so Giddh responses are never cached (D7).
+- **Why:** the owner's instruction on 2026-12-21. The Giddh test API allows calls from any origin (`Access-Control-Allow-Origin: *`).
+- **Trade-off, accepted by the owner:** this replaces the original brief's rule that tokens live only in httpOnly cookies. The session id is now readable by any script on the page, so a cross-site scripting bug or a malicious browser extension could steal it, and it stays on the device until sign-out or expiry. Mitigations to add: a strict Content-Security-Policy once the script hosts are final (Q2), and no third-party scripts beyond the MSG91 widget.
+- **Supersedes:** the BFF parts of D3, D5 (receipt images will load from Giddh with the session header) and D9 (session cookie, `proxy.ts`).
