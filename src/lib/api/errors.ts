@@ -37,12 +37,17 @@ export function appError(code: AppErrorCode, message?: string, status?: number):
  * Maps a failed Giddh response to an AppError.
  * 401 or SESSION_EXPIRED_OR_INVALID ends the session; 5xx hides server details;
  * anything else shows Giddh's own message, as the mobile app does.
+ * Sign-in calls have no session yet, so their 401 ("Invalid access token
+ * provided.") is a sign-in failure with Giddh's message, not an ended session.
  */
 export function fromGiddhResponse(
   status: number,
   envelope: Partial<GiddhEnvelope<unknown>> | null,
+  hasSession = true,
 ): AppError {
-  if (status === HTTP_STATUS.unauthorized || envelope?.code === GIDDH_ERROR_CODE.sessionExpired) {
+  const sessionEnded =
+    status === HTTP_STATUS.unauthorized || envelope?.code === GIDDH_ERROR_CODE.sessionExpired;
+  if (sessionEnded && hasSession) {
     return appError(APP_ERROR_CODE.unauthorized, undefined, HTTP_STATUS.unauthorized);
   }
   if (status >= HTTP_STATUS.serverError) {

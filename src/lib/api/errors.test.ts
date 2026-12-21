@@ -12,6 +12,17 @@ describe("fromGiddhResponse", () => {
     );
   });
 
+  it("shows Giddh's message for a 401 on a sign-in call (no session)", () => {
+    const error = fromGiddhResponse(
+      401,
+      { code: "INVALID_REQUEST", message: "Invalid access token provided." },
+      false,
+    );
+    expect(error.code).toBe("validation");
+    expect(error.message).toBe("Invalid access token provided.");
+    expect(error.status).toBe(401);
+  });
+
   it("hides server error details", () => {
     const error = fromGiddhResponse(502, { message: "stack trace" });
     expect(error.code).toBe("server");
