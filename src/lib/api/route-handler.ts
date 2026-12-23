@@ -1,6 +1,7 @@
 import "server-only";
 
 import { NextResponse, type NextRequest } from "next/server";
+import type { ZodType } from "zod";
 
 import { HTTP_HEADER, HTTP_STATUS } from "@/constants/http";
 import { renewIfNeeded } from "@/lib/auth/renew-session";
@@ -22,6 +23,13 @@ export function timezoneOffsetFrom(request: NextRequest): number | undefined {
   const value = request.headers.get(HTTP_HEADER.timezoneOffset);
   const parsed = value === null ? Number.NaN : Number(value);
   return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+/** Reads and validates a JSON body, or throws a 400. */
+export async function parseJsonBody<T>(request: NextRequest, schema: ZodType<T>): Promise<T> {
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (parsed.success) return parsed.data;
+  throw appError(APP_ERROR_CODE.validation, undefined, HTTP_STATUS.badRequest);
 }
 
 /** Turns any thrown value into our JSON error. An ended session also clears cookies. */

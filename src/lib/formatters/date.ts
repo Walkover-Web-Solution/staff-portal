@@ -42,3 +42,8 @@ export function toGiddhTimezone(offsetMinutes: number): string {
   const abs = Math.abs(total);
   return `UTC${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
 }
+
+/** DD-MM-YYYY from an <input type="date"> value (YYYY-MM-DD). Empty when not set. */
+export function fromInputDate(value: string): string {
+  return value ? value.split("-").reverse().join("-") : "";
+}

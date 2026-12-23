@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
@@ -13,12 +14,15 @@ import { authApi } from "../api";
 
 export function LogoutButton() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [pending, startTransition] = useTransition();
 
   const logout = () =>
     startTransition(async () => {
       // The BFF clears cookies even if Giddh fails, so we always leave.
       await authApi.logout().catch(() => undefined);
+      // The next person on this device must not see these claims.
+      queryClient.clear();
       router.replace(ROUTES.login);
       router.refresh();
     });

@@ -71,3 +71,15 @@ Each decision says what we chose, why, and what would change it.
 - **Choice:** `MSG91_OTP_WIDGET_ID` and `MSG91_OTP_TOKEN_AUTH` are read by `getOtpWidgetConfig()` in `src/config/otp-widget.ts`, after `connection()`, inside `<Suspense>` on the sign-in page. They are no longer hardcoded in `BrandConfig`. If either is missing, the page shows "Sign-in is not set up yet" instead of the button.
 - **Why:** the Giddh panel also takes its widget from per-environment settings, and the widget must match the API host. The first widget (`366c…3033`) was refused by `apitest.giddh.com` (Q19). Reading at request time means changing the host's env vars needs only a restart, not a rebuild.
 - **Later:** when tenant settings load from the white-label API (D6), a tenant's widget overrides these env values.
+
+## D12. Company, branch and claims list (2026-12-23)
+
+- **Choice:**
+  - The selected company and branch live in the sealed session cookie. The server accepts a selection only if it is in the list Giddh returns for the user, and choosing a company clears the branch.
+  - Pages under `/petty-cash` need a company, and a branch when `branchCount > 1` (`requireWorkspace()`).
+  - The browser reads the company name and claims from `/api/*`, never from the page itself, so a page kept by the service worker holds no private data (D7). Signing out clears the query cache.
+  - `GET /api/claims` carries the company and branch the screen is showing. If another tab switched company, the server answers 409 instead of returning the other company's claims.
+  - Status filters work on the claims loaded so far, as in the mobile app. "Load more" replaces infinite scroll, because a button works for keyboard and screen reader users.
+  - A status or type we don't know is shown without a badge or label, never guessed (Q17).
+- **Not built yet:** the spending chart (Q6), claim details (Q8), receipts, and creating a claim (Q16). Archived branches are listed as Giddh returns them (Q12).
+- **Note:** the direct-API branch (PR #7) also adds a "D12". Whichever merges second must renumber.

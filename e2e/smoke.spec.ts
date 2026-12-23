@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { ROUTES } from "../src/constants/routes";
+import { API_ROUTES, ROUTES } from "../src/constants/routes";
 import { TEST_IDS } from "../src/constants/test-ids";
 import { SERVICE_WORKER_URL } from "../src/lib/pwa/config";
 
@@ -39,6 +39,12 @@ test("the app is installable", async ({ request }) => {
 });
 
 test("the BFF refuses calls without a session", async ({ request }) => {
-  const response = await request.get("/api/auth/session");
-  expect(response.status()).toBe(401);
+  const paths = [
+    API_ROUTES.session,
+    API_ROUTES.companies,
+    API_ROUTES.branches,
+    API_ROUTES.claims,
+    API_ROUTES.financialYears,
+  ];
+  for (const path of paths) expect((await request.get(path)).status(), path).toBe(401);
 });

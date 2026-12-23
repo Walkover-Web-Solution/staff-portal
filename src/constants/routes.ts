@@ -26,4 +26,10 @@ export const API_ROUTES = {
   otpLogin: "/api/auth/otp-login",
   verifyOtp: "/api/auth/verify-otp",
   resendOtp: "/api/auth/resend-otp",
+  companies: "/api/companies",
+  selectedCompany: "/api/companies/selected",
+  branches: "/api/branches",
+  selectedBranch: "/api/branches/selected",
+  claims: "/api/claims",
+  financialYears: "/api/financial-years",
 } as const;

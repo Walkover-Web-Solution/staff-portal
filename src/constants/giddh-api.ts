@@ -24,6 +24,9 @@ export const GIDDH_API = {
     `/company/${e(company)}/pettycash-manager/ledger/${e(claim)}`,
 } as const;
 
+/** Every call about one company starts with this. */
+export const COMPANY_PATH_PREFIX = "/company/";
+
 /** Giddh error codes we act on. */
 export const GIDDH_ERROR_CODE = {
   sessionExpired: "SESSION_EXPIRED_OR_INVALID",

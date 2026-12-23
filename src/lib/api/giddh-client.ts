@@ -3,7 +3,7 @@ import "server-only";
 import { APP_CONFIG } from "@/config/app";
 import { getServerEnv } from "@/config/env";
 import { HTTP_HEADER, HTTP_STATUS } from "@/constants/http";
-import { GIDDH_STATUS } from "@/constants/giddh-api";
+import { COMPANY_PATH_PREFIX, GIDDH_STATUS } from "@/constants/giddh-api";
 import { REGION, type Region } from "@/constants/regions";
 import type { Session } from "@/lib/auth/session-schema";
 import { toGiddhTimezone } from "@/lib/formatters/date";
@@ -47,9 +47,16 @@ function buildUrl(request: GiddhRequest): URL {
   params.set("lang", APP_CONFIG.apiLanguage);
   if (request.timezoneOffset !== undefined)
     params.set("z", toGiddhTimezone(request.timezoneOffset));
-  // Decision D4: in branch mode every company call carries the branch.
+  // Decision D4: in branch mode every company call carries the branch. User calls don't.
   const { company, branch } = request.session ?? {};
-  if (company && branch && company.branchCount > 1 && !params.has("branchUniqueName")) {
+  const isCompanyCall = request.path.startsWith(COMPANY_PATH_PREFIX);
+  if (
+    isCompanyCall &&
+    company &&
+    branch &&
+    company.branchCount > 1 &&
+    !params.has("branchUniqueName")
+  ) {
     params.set("branchUniqueName", branch.uniqueName);
   }
   return url;
