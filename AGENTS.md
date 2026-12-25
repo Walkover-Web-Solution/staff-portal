@@ -67,9 +67,9 @@ The short version. The full text, with the helper to use for each, is in [docs/A
 
 - **Branching:** `feat/<name>`, `fix/<name>`, `chore/<name>` or `docs/<name>` from `main`. Never commit to `main`.
 - **Before a PR:** `npm run check` and `npm run build` pass; `npm run test:e2e` when the change touches sign-in, routing, the address, the manifest, the service worker or keyboard handling.
-- **Pipeline:** PR into `main` → CI (`.github/workflows/ci.yml`: checks, build, Playwright) → merge → manual deploy.
-- **Deploy:** by hand, to one live environment, and only after the owner says yes each time. CI does not deploy. Details: [docs/20-deployment.md](docs/20-deployment.md).
-- Commit, push, merge and deploy only when asked. Never force-push or rebase a shared branch.
+- **Pipeline:** PR into `main` → CI (`.github/workflows/ci.yml`: checks, build, Playwright) → merge → CI on `main` → `.github/workflows/deploy.yml` puts `main` live.
+- **Deploy:** automatic. **Merging into `main` is the deploy** (D20): there is one live environment and no staging. So a merge needs the owner's yes each time, as a deploy did before. Details: [docs/20-deployment.md](docs/20-deployment.md).
+- Commit, push and merge only when asked. Never start the Deploy workflow or upload to Embarko yourself unless the owner asks. Never force-push or rebase a shared branch.
 
 ## Verification & Knowledge Maintenance Expectations
 

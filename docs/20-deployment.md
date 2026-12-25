@@ -15,7 +15,7 @@ verified_on: 2026-12-25
 Some facts on this page are not in the repository. They are marked "confirmed by the maintainer, 2026-12-25". Everything else has a file or commit beside it.
 
 > [!WARNING]
-> An agent never deploys on its own. Every deploy needs the maintainer's yes for that deploy (confirmed by the maintainer, 2026-12-25). A yes given earlier does not carry over. CI does not deploy either.
+> **Merging into `main` deploys** ([D20](decisions.md)). An agent never merges a pull request, starts the Deploy workflow or uploads to Embarko on its own: each needs the maintainer's yes for that one time. A yes given earlier does not carry over.
 
 ## Environments
 
@@ -36,15 +36,16 @@ flowchart LR
   PR --> C1[CI job: check]
   C1 --> C2[CI job: e2e]
   C2 --> M[Merge on GitHub]
-  M --> Y{Maintainer says yes}
-  Y --> A[Source archive]
-  A --> E[Embarko app staff-portal]
+  M --> C3[CI again, on main]
+  C3 --> D[Deploy workflow]
+  D --> A[Package of the commit]
+  A --> E[Embarko builds staff-portal]
   E --> L[staff.giddh.com]
 ```
 
 ### CI (`.github/workflows/ci.yml`)
 
-Runs on every pull request and on every push to `main`. A newer run on the same ref cancels the older one. Node 24, `npm ci`. It has read-only access to the repo and no deploy step.
+Runs on every pull request and on every push to `main`. A newer run on the same ref cancels the older one. Node 24, `npm ci`. It has read-only access to the repo and no deploy step: the deploy is a second workflow that starts when this one passes on `main`.
 
 | Job     | Steps                                                                                                                                                                                               | Limit      |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
@@ -66,24 +67,43 @@ CI never calls Giddh. What the tests do and do not cover is in [19-testing.md](1
 > [!WARNING]
 > A host that runs `next build` alone ships without a service worker, or with a stale one: install, offline pages and the update prompt break while every page still loads. Always build through `npm run build`.
 
-### Deploy (manual)
+### Deploy (automatic, on merge)
 
-Confirmed by the maintainer, 2026-12-25:
+`.github/workflows/deploy.yml` puts `main` live by itself ([D20](decisions.md)). Embarko has no GitHub link of its own; its documented way is a workflow that calls its deploy API, and this is that workflow.
 
-1. The maintainer says yes to this deploy.
-2. A source archive is made **without** `node_modules`, any env file (`.env.local` and the like), or `docs/`.
-3. The archive is uploaded to Embarko with a deploy key. The key is kept outside the repository.
+| Step | What happens                                                                                                                                                 | Where                                      |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| 1    | A pull request is merged into `main`. CI runs again on `main`                                                                                                | `.github/workflows/ci.yml`                 |
+| 2    | When that run passes, the Deploy workflow starts. A failed or cancelled CI run deploys nothing                                                               | `.github/workflows/deploy.yml`             |
+| 3    | The script packages the commit with `git archive`: committed files only, without `.claude`, `.github`, `.husky`, `.mcp.json`, `docs`, `e2e` and any env file | `scripts/deploy-embarko.mjs:packageCommit` |
+| 4    | It stops if the package holds a file that looks secret, or if the commit is no longer the newest on `main`                                                   | `scripts/deploy-embarko.mjs`               |
+| 5    | It uploads the package to Embarko with the deploy key. Embarko installs, builds and starts the app                                                           | `scripts/deploy-embarko.mjs:upload`        |
+| 6    | It asks Embarko every 10 seconds, for up to 15 minutes, until that deployment is live or has failed, then checks that the sign-in page answers               | `scripts/deploy-embarko.mjs:waitUntilLive` |
 
-From the repo:
+- **Time.** About five to eight minutes from merge to live: CI on `main`, then Embarko's build, which took four to five minutes in the hand deploys of 2026-12-25.
+- **Where to look.** The repository's Actions tab, workflow "Deploy". The run's summary says which commit went live as which Embarko version. Each deploy also shows under the `live` environment on GitHub.
+- **If it fails**, the run is red and says why. The version that was live before keeps serving: Embarko switches only after a good build.
+- **Two merges close together** deploy once, with the newer commit: CI cancels its older run on `main`, and the script refuses a commit that is not the newest.
+- **The deploy note** on Embarko is the pull request's title and number, taken from the merge commit.
+- **Deploy without a merge:** Actions → Deploy → "Run workflow" on `main`. It deploys the newest commit on `main` the same way. On any other branch the run does nothing.
+- **Try the packaging without uploading:** `node scripts/deploy-embarko.mjs --dry-run`.
+- `embarko.json` holds the app's id under `appId` (commit `6e07535`). The script addresses the app by its name, `staff-portal`.
 
-- `embarko.json` holds the app's id under `appId`, so a redeploy reaches the same app even if the app is renamed (commit `6e07535`).
-- `.embarko-base` records which live version a checkout was deployed from. It is per machine and git-ignored. Do not commit it. <!-- verify:ignore -->
+> [!WARNING]
+> Do not upload from a laptop. A hand upload is not tied to a commit on `main`, and the next merge replaces it without a warning, because the workflow does not tell Embarko which live version it was built on. `.embarko-base`, which the hand deploys used for that, is still git-ignored and no longer read by anything. <!-- verify:ignore -->
+
+**The deploy key.** The workflow reads the secret `EMBARKO_DEPLOY_TOKEN`. It is an Embarko key whose owner can edit the app `staff-portal`. Keep it as a secret of the environment `live` (GitHub → Settings → Environments → `live`), and set that environment's deployment branches to `main` only: then no workflow on another branch can read it. A repository-wide secret of the same name also works, but every branch's workflows can read it. Without the secret the Deploy run fails with "EMBARKO_DEPLOY_TOKEN is not set" and nothing is uploaded. Rules for the key: [13-security.md](13-security.md).
 
 > [!TODO]
-> Not determinable from the repository: the exact tool or command that makes and uploads the archive (no deploy script in `scripts/` or `package.json`), the install, build and start commands Embarko runs, the Node version on the host, and which branch or commit a deploy is taken from. `main` and the live site have differed before ([D16](decisions.md)). Needs the maintainer.
+> Not set up when this was written (2026-12-25): the secret, and the `main`-only limit on the environment `live`. Both are GitHub settings and need the maintainer.
+
+**To ask for a yes before each deploy** without giving up the automation: on GitHub, Settings → Environments → `live` → Required reviewers. The Deploy run then waits for a reviewer's approval. Not turned on (2026-12-25).
 
 > [!TODO]
-> No written check list for after a deploy exists in the repo. The one live check on record is [discovery.md](discovery.md) section 11 (sign in, make a claim, see it in the Giddh panel). Whether that is the expected check after each deploy needs the maintainer.
+> Not determinable from the repository: the install, build and start commands Embarko runs and the Node version on the host. Needs the maintainer.
+
+> [!TODO]
+> No written check list for after a deploy exists in the repo. The workflow checks only that Embarko reports the version live and that the sign-in page answers. The one fuller live check on record is [discovery.md](discovery.md) section 11 (sign in, make a claim, see it in the Giddh panel). Whether that is expected after each deploy needs the maintainer.
 
 ## Config
 
@@ -98,12 +118,13 @@ From the repo:
 
 ## Rollback
 
-Redeploy an earlier version on Embarko (confirmed by the maintainer, 2026-12-25). It needs the maintainer's yes like any deploy.
+Put an earlier version back on Embarko, from its dashboard or its Rollback call (confirmed by the maintainer, 2026-12-25). It needs the maintainer's yes like any deploy. Starting an old workflow run again does not roll back: the script refuses a commit that is not the newest on `main`.
 
 This has been done once. PR #7 was merged on 2026-12-21 and broke sign-in on the live site; on 2026-12-22 the live site went back to the version before it ([D16](decisions.md)).
 
 What to know when rolling back:
 
+- **The next merge puts `main` live again**, with the change that was rolled back still in it. Revert or fix that change on `main` first, in the pull request that is merged next.
 - **Git is not rolled back with it.** After that rollback `main` still held PR #7. The next pull request merged `main` in and kept its own files (commit `37dd1a7`), so history was never rewritten. Follow the same pattern; see [23-git-workflow.md](23-git-workflow.md).
 - **Browsers keep the newer app until they update.** The older version's `/sw.js` differs from the one browsers have, so installed apps see it as a new worker and offer "Update now". Nothing reloads by itself ([D7](decisions.md)).
 - **Data on devices stays.** Saved lists, drafts and claims waiting to upload live in the browser ([11-state-management.md](11-state-management.md)). A rollback to a version that reads them differently is not tested.

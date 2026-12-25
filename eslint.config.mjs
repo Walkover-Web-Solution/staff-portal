@@ -22,7 +22,14 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["src/config/env.ts", "next.config.ts", "playwright.config.ts", "src/app/sw.ts"],
+    files: [
+      "src/config/env.ts",
+      "next.config.ts",
+      "playwright.config.ts",
+      "src/app/sw.ts",
+      // Runs in GitHub Actions, outside the app: it reads the deploy key and the runner's own variables.
+      "scripts/deploy-embarko.mjs",
+    ],
     rules: { "no-restricted-properties": "off" },
   },
   {

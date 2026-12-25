@@ -66,6 +66,7 @@ Names only. Values and setup are in [15-environment-setup.md](15-environment-set
 
 - `process.env` is read only in `src/config/env.ts`, which starts with `import "server-only"`. ESLint blocks it elsewhere ([D8](decisions.md)).
 - The project defines no `NEXT_PUBLIC_` variable. Do not add one for a secret. <!-- verify:ignore -->
+- **The Embarko deploy key is not an app setting.** It lives only as the GitHub secret `EMBARKO_DEPLOY_TOKEN`, read by `.github/workflows/deploy.yml`. Whoever holds it can replace the live app, so it is never written to a file in the repo, a doc, a log or a deploy note. `scripts/deploy-embarko.mjs` hands it to `curl` in a private temporary file, not on the command line. A pull request, also one from a fork, cannot read it or start a deploy. Someone who can push a branch to this repository could read a repository-wide secret from a workflow on that branch, so keep the key as a secret of the GitHub environment `live`, with that environment limited to the `main` branch ([20-deployment.md](20-deployment.md)).
 - Server-only modules (`src/lib/auth/session.ts`, `src/lib/api/giddh-client.ts`, `src/lib/api/route-handler.ts`, the feature `server.ts` files, and others) start with `import "server-only"`, so importing one into a client component fails the build. Keep that line when you add a server module.
 - Never copy a real token, widget id, company id or person's email into code, tests, docs or logs.
 

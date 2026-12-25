@@ -66,7 +66,7 @@ Prettier also formats Markdown, and CI's `npm run format:check` covers `docs/` b
 - **Bringing a branch up to date:** merge `main` into the branch. Commit `37dd1a7` did this for `feat/create-claim`. No sign of a rebase onto `main` shows in the history, and every pushed work branch points at the same commit locally and on the remote.
 - **Moving one fix to another branch:** cherry-pick it. "Generate route types before typecheck" exists as `1759dbf` and again as `aa5fdc0` for this reason.
 - **Undoing merged work:** do not rewrite `main`. PR #7 stayed in history as `776e123`; the next pull request merged `main` in and kept its own files, with the reason written in the merge commit and in [D16](decisions.md).
-- Merging a pull request does not deploy. See [20-deployment.md](20-deployment.md).
+- **Merging a pull request into `main` deploys it**, once CI passes on `main` ([D20](decisions.md)). Merge only what may go live now. See [20-deployment.md](20-deployment.md).
 
 > [!TODO]
 > No written rule about force-pushing or rebasing was found (looked in `README.md`, root `AGENTS.md`, `docs/decisions.md` and `.github/`). The history shows merge-only on shared branches, as listed above, but a force-push leaves no trace in history, so "nobody force-pushes" cannot be proven from the repo. Until the maintainer says otherwise: merge, never rebase or force-push a branch that is on the remote.
