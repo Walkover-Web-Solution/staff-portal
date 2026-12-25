@@ -53,7 +53,7 @@ staff-portal/
 │   └── proxy.ts              # request gate: is there a session cookie at all?
 ├── e2e/                      # Playwright smoke tests
 ├── scripts/                  # build-sw.mjs, run after next build
-├── public/                   # icons/; sw.js is generated here and git-ignored
+├── public/                   # icons/ (app icon, see 10-design-system.md); sw.js is generated here and git-ignored
 └── docs/                     # source of truth for architecture (YOU ARE HERE)
 ```
 

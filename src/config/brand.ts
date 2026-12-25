@@ -16,6 +16,8 @@ export type BrandConfig = {
   supportPhone: string;
   calendlyUrl: string;
   theme: BrandTheme;
+  /** The brand's mark, shown beside the app name. A file under `public/`. */
+  logoSrc: string;
   isGiddhDomain: boolean;
 };
 
@@ -28,6 +30,7 @@ export const GIDDH_BRAND: BrandConfig = {
   supportPhone: "",
   calendlyUrl: "https://calendly.com/sales-accounting-software/talk-to-sale",
   theme: { primary: "#005cbb", primaryForeground: "#ffffff" },
+  logoSrc: "/icons/icon.svg",
   isGiddhDomain: true,
 };
 

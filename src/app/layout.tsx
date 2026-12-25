@@ -23,7 +23,10 @@ export const metadata: Metadata = {
   applicationName: appName,
   appleWebApp: { capable: true, title: brand.shortName, statusBarStyle: "default" },
   formatDetection: { telephone: false },
-  icons: { apple: "/icons/apple-touch-icon.png" },
+  icons: {
+    icon: [{ url: brand.logoSrc, type: "image/svg+xml", sizes: "any" }],
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {

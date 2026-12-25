@@ -43,6 +43,13 @@ test("the app is installable", async ({ request }) => {
   const manifest = await (await request.get("/manifest.webmanifest")).json();
   expect(manifest.display).toBe("standalone");
   expect(manifest.icons.length).toBeGreaterThanOrEqual(2);
+  // Signed out, a browser can still fetch every icon: the install prompt and the tab need them.
+  const iconPaths = [...manifest.icons.map((icon: { src: string }) => icon.src), "/favicon.ico"];
+  for (const iconPath of iconPaths) {
+    const icon = await request.get(iconPath, { maxRedirects: 0 });
+    expect(icon.status(), iconPath).toBe(200);
+    expect(icon.headers()["content-type"], iconPath).toContain("image/");
+  }
   const sw = await request.get(SERVICE_WORKER_URL);
   expect(sw.status()).toBe(200);
   expect(sw.headers()["content-type"]).toContain("javascript");

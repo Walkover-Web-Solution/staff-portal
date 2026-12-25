@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { InstallButton } from "@/components/shared/install-button";
 import { getBrandConfig } from "@/config/brand";
 import { TEST_IDS } from "@/constants/test-ids";
@@ -20,7 +21,10 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         className="sticky top-0 z-30 border-b bg-background pt-[env(safe-area-inset-top)]"
       >
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2">
-          <span className="min-w-0 truncate font-semibold">{appName}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <BrandLogo />
+            <span className="min-w-0 truncate font-semibold">{appName}</span>
+          </span>
           <div className="flex shrink-0 items-center gap-1">
             <InstallButton appName={appName} />
             <AppMenu brand={{ calendlyUrl, salesEmail, supportEmail }} />
