@@ -3,16 +3,15 @@ import { Suspense } from "react";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
-import { getClientConfig } from "@/config/client-config";
+import { getOtpWidgetConfig } from "@/config/otp-widget";
 import { OtpLoginButton } from "@/features/auth/components/otp-login-button";
-import { GiddhClientProvider } from "@/lib/api";
 import { messages } from "@/messages";
 
 export const metadata: Metadata = { title: messages.auth.loginTitle };
 
-/** Reads the widget and Giddh host at request time, inside Suspense (Cache Components rule, D11, D12). */
+/** Reads the widget settings at request time, inside Suspense (Cache Components rule, D11). */
 async function OtpLogin() {
-  const { giddh, otpWidget: widget } = await getClientConfig();
+  const widget = await getOtpWidgetConfig();
   if (!widget) {
     return (
       <p role="alert" className="text-sm text-destructive">
@@ -20,11 +19,7 @@ async function OtpLogin() {
       </p>
     );
   }
-  return (
-    <GiddhClientProvider apiUrl={giddh.apiUrl} apiUrlUk={giddh.apiUrlUk}>
-      <OtpLoginButton widgetId={widget.widgetId} tokenAuth={widget.tokenAuth} />
-    </GiddhClientProvider>
-  );
+  return <OtpLoginButton widgetId={widget.widgetId} tokenAuth={widget.tokenAuth} />;
 }
 
 /** Email and mobile OTP through the MSG91 widget (A2). Google sign-in (A1) comes next. */

@@ -1,46 +1,36 @@
-import { Suspense } from "react";
-
-import { LoadingState } from "@/components/shared/loading-state";
+import { InstallButton } from "@/components/shared/install-button";
 import { getBrandConfig } from "@/config/brand";
-import { getClientConfig } from "@/config/client-config";
 import { TEST_IDS } from "@/constants/test-ids";
-import { LogoutButton } from "@/features/auth/components/logout-button";
-import { SessionGate } from "@/features/auth/components/session-gate";
-import { GiddhClientProvider } from "@/lib/api";
+import { AppMenu } from "@/features/companies/components/app-menu";
 import { formatMessage, messages } from "@/messages";
 
-const MAIN_CLASS = "mx-auto w-full max-w-2xl flex-1 px-4 py-6";
-
-/** Reads the Giddh host at request time, inside Suspense (Cache Components rule, D12). */
-async function SignedInShell({ children }: { children: React.ReactNode }) {
-  const { giddh } = await getClientConfig();
-  const appName = formatMessage(messages.app.name, { brandName: getBrandConfig().brandName });
+/**
+ * Signed-in shell. It holds no private data, so it is the same for everyone and
+ * the service worker can keep it for offline use. Who may see what is decided
+ * where the data is: proxy.ts turns away visitors with no session cookie, every
+ * /api route checks the session, and the screens wait for it in the browser (D15).
+ */
+export default function AppLayout({ children }: LayoutProps<"/">) {
+  const { brandName, calendlyUrl, salesEmail, supportEmail } = getBrandConfig();
+  const appName = formatMessage(messages.app.name, { brandName });
   return (
-    <GiddhClientProvider apiUrl={giddh.apiUrl} apiUrlUk={giddh.apiUrlUk}>
-      <header data-testid={TEST_IDS.appHeader} className="border-b">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-2">
-          <span className="font-semibold">{appName}</span>
-          <LogoutButton />
+    <>
+      <header
+        data-testid={TEST_IDS.appHeader}
+        className="sticky top-0 z-30 border-b bg-background pt-[env(safe-area-inset-top)]"
+      >
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2">
+          <span className="min-w-0 truncate font-semibold">{appName}</span>
+          <div className="flex shrink-0 items-center gap-1">
+            <InstallButton appName={appName} />
+            <AppMenu brand={{ calendlyUrl, salesEmail, supportEmail }} />
+          </div>
         </div>
       </header>
-      <main id="main" className={MAIN_CLASS}>
-        <SessionGate>{children}</SessionGate>
+      {/* Room at the bottom for the action bar phones show there (PageHeader). */}
+      <main id="main" className="mx-auto w-full max-w-2xl flex-1 px-4 pt-4 pb-28 sm:py-6">
+        {children}
       </main>
-    </GiddhClientProvider>
-  );
-}
-
-/** Signed-in shell. The session check runs in the browser (SessionGate, D12). */
-export default function AppLayout({ children }: LayoutProps<"/">) {
-  return (
-    <Suspense
-      fallback={
-        <main id="main" className={MAIN_CLASS}>
-          <LoadingState />
-        </main>
-      }
-    >
-      <SignedInShell>{children}</SignedInShell>
-    </Suspense>
+    </>
   );
 }

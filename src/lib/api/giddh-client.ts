@@ -1,6 +1,9 @@
+import "server-only";
+
 import { APP_CONFIG } from "@/config/app";
-import { GIDDH_STATUS } from "@/constants/giddh-api";
-import { HTTP_HEADER } from "@/constants/http";
+import { getServerEnv } from "@/config/env";
+import { HTTP_HEADER, HTTP_STATUS } from "@/constants/http";
+import { COMPANY_PATH_PREFIX, GIDDH_STATUS } from "@/constants/giddh-api";
 import { REGION, type Region } from "@/constants/regions";
 import type { Session } from "@/lib/auth/session-schema";
 import { toGiddhTimezone } from "@/lib/formatters/date";
@@ -8,12 +11,6 @@ import type { GiddhEnvelope } from "@/types/api";
 import { APP_ERROR_CODE } from "@/types/api";
 
 import { appError, fromGiddhResponse } from "./errors";
-
-/** Fired when Giddh says the session ended; the app shell signs out. */
-export const SESSION_ENDED_EVENT = "pc:session-ended";
-
-/** Giddh API hosts, from env through the server (decision D12). */
-export type GiddhHosts = { apiUrl: string; apiUrlUk?: string | undefined };
 
 type QueryValue = string | number | boolean | undefined;
 
@@ -23,45 +20,54 @@ export type GiddhRequest = {
   query?: Record<string, QueryValue>;
   /** JSON body, or FormData for uploads (Content-Type is then left to fetch). */
   body?: unknown;
-  /** Signed-in calls pass the session; sign-in calls pass the region instead. */
+  /** Signed-in calls pass the session; login calls pass the region instead. */
   session?: Pick<Session, "sessionId" | "region" | "company" | "branch">;
   region?: Region;
-  signal?: AbortSignal;
-  /** Don't announce an ended session (logout ends it on purpose). */
-  quiet?: boolean;
+  /** Browser timezone offset in minutes, forwarded as Giddh's `z` param. */
+  timezoneOffset?: number;
+  headers?: Record<string, string>;
 };
 
-export type GiddhClient = { request<T>(request: GiddhRequest): Promise<T> };
+const MAX_RETRY_AFTER_SECONDS = 5;
 
-/** API host per region (discovery §3). UK uses the default host when no UK host is set. */
-export function giddhBaseUrl(hosts: GiddhHosts, region: Region): string {
-  if (region === REGION.unitedKingdom && hosts.apiUrlUk) return hosts.apiUrlUk;
-  return hosts.apiUrl;
+/** API host per region (discovery §3). UK falls back to the default host only if no UK host is configured. */
+export function giddhBaseUrl(region: Region): string {
+  const env = getServerEnv();
+  if (region === REGION.unitedKingdom && env.GIDDH_API_URL_UK) return env.GIDDH_API_URL_UK;
+  return env.GIDDH_API_URL;
 }
 
-/** Every call carries lang and z; company calls in branch mode carry the branch (D4). */
-export function buildGiddhUrl(
-  hosts: GiddhHosts,
-  request: GiddhRequest,
-  timezoneOffset = new Date().getTimezoneOffset(),
-): URL {
+function buildUrl(request: GiddhRequest): URL {
   const region = request.session?.region ?? request.region ?? REGION.india;
-  const url = new URL(request.path, giddhBaseUrl(hosts, region));
+  const url = new URL(request.path, giddhBaseUrl(region));
   const params = url.searchParams;
   for (const [key, value] of Object.entries(request.query ?? {})) {
     if (value !== undefined) params.set(key, String(value));
   }
   params.set("lang", APP_CONFIG.apiLanguage);
-  params.set("z", toGiddhTimezone(timezoneOffset));
+  if (request.timezoneOffset !== undefined)
+    params.set("z", toGiddhTimezone(request.timezoneOffset));
+  // Decision D4: in branch mode every company call carries the branch. User calls don't.
   const { company, branch } = request.session ?? {};
-  if (company && branch && company.branchCount > 1 && !params.has("branchUniqueName")) {
+  const isCompanyCall = request.path.startsWith(COMPANY_PATH_PREFIX);
+  if (
+    isCompanyCall &&
+    company &&
+    branch &&
+    company.branchCount > 1 &&
+    !params.has("branchUniqueName")
+  ) {
     params.set("branchUniqueName", branch.uniqueName);
   }
   return url;
 }
 
 function buildInit(request: GiddhRequest): RequestInit {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    "cache-control": "no-cache",
+    ...request.headers,
+  };
   if (request.session) headers[HTTP_HEADER.giddhSession] = request.session.sessionId;
   let body: BodyInit | undefined;
   if (request.body instanceof FormData) {
@@ -70,14 +76,7 @@ function buildInit(request: GiddhRequest): RequestInit {
     headers["Content-Type"] = "application/json";
     body = JSON.stringify(request.body);
   }
-  return {
-    method: request.method ?? "GET",
-    headers,
-    body,
-    signal: request.signal,
-    cache: "no-store",
-    credentials: "omit",
-  };
+  return { method: request.method ?? "GET", headers, body, cache: "no-store" };
 }
 
 async function parseEnvelope<T>(response: Response): Promise<GiddhEnvelope<T> | null> {
@@ -90,30 +89,40 @@ async function parseEnvelope<T>(response: Response): Promise<GiddhEnvelope<T> | 
   }
 }
 
+function retryDelaySeconds(response: Response): number | null {
+  const value = Number(response.headers.get(HTTP_HEADER.retryAfter));
+  return Number.isFinite(value) && value > 0 && value <= MAX_RETRY_AFTER_SECONDS ? value : null;
+}
+
 /**
- * The browser's only Giddh client (decision D12). Feature services call it;
- * pages and components never call fetch. Returns `body` on success and throws
- * AppError otherwise. Never retries: an MSG91 sign-in token works once (D2).
+ * The single place that talks to Giddh. Returns `body` on success and throws
+ * AppError otherwise. Retries once when Giddh asks to (retry-after), like the panel.
  */
-export function createGiddhClient(hosts: GiddhHosts): GiddhClient {
-  return {
-    async request<T>(request: GiddhRequest): Promise<T> {
-      let response: Response;
-      try {
-        response = await fetch(buildGiddhUrl(hosts, request), buildInit(request));
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") throw error;
-        throw appError(APP_ERROR_CODE.network, undefined, 0);
-      }
-      const envelope = await parseEnvelope<T>(response);
-      if (!response.ok || envelope?.status !== GIDDH_STATUS.success) {
-        const error = fromGiddhResponse(response.status, envelope, Boolean(request.session));
-        if (error.code === APP_ERROR_CODE.unauthorized && !request.quiet) {
-          window.dispatchEvent(new Event(SESSION_ENDED_EVENT));
-        }
-        throw error;
-      }
-      return envelope.body as T;
-    },
-  };
+export async function giddhRequest<T>(request: GiddhRequest): Promise<T> {
+  const url = buildUrl(request);
+  let response: Response;
+  try {
+    response = await fetch(url, buildInit(request));
+    const delay = retryDelaySeconds(response);
+    if (!response.ok && delay !== null) {
+      await new Promise((resolve) => setTimeout(resolve, delay * 1000));
+      response = await fetch(url, buildInit(request));
+    }
+  } catch {
+    throw appError(APP_ERROR_CODE.network, undefined, HTTP_STATUS.serviceUnavailable);
+  }
+  const envelope = await parseEnvelope<T>(response);
+  if (!response.ok || envelope?.status !== GIDDH_STATUS.success) {
+    throw fromGiddhResponse(response.status, envelope, Boolean(request.session));
+  }
+  return envelope.body as T;
+}
+
+/** Fetches a binary resource (receipt images) with the session, for streaming back to the browser. */
+export async function giddhFetchRaw(request: GiddhRequest): Promise<Response> {
+  try {
+    return await fetch(buildUrl(request), buildInit(request));
+  } catch {
+    throw appError(APP_ERROR_CODE.network, undefined, HTTP_STATUS.serviceUnavailable);
+  }
 }

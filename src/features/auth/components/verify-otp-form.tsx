@@ -13,7 +13,7 @@ import { TEST_IDS } from "@/constants/test-ids";
 import { AppError } from "@/lib/api";
 import { formatMessage, messages } from "@/messages";
 
-import { useAuthApi } from "../api";
+import { authApi } from "../api";
 
 const { minLength, maxLength } = APP_CONFIG.otp;
 const OTP_PATTERN = new RegExp(`^\\d{${minLength},${maxLength}}$`);
@@ -21,7 +21,6 @@ const OTP_PATTERN = new RegExp(`^\\d{${minLength},${maxLength}}$`);
 /** Two-factor code entry with resend (features A4 and A5). */
 export function VerifyOtpForm() {
   const router = useRouter();
-  const authApi = useAuthApi();
   const [otp, setOtp] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [verifying, startVerify] = useTransition();
@@ -38,6 +37,7 @@ export function VerifyOtpForm() {
       try {
         await authApi.verifyOtp(otp);
         router.replace(ROUTES.pettyCash);
+        router.refresh();
       } catch (err) {
         setError(err instanceof AppError ? err.message : messages.auth.loginFailed);
       }

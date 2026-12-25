@@ -1,7 +1,7 @@
 import { HTTP_STATUS } from "@/constants/http";
 import { GIDDH_ERROR_CODE } from "@/constants/giddh-api";
 import { messages } from "@/messages";
-import type { AppErrorCode, GiddhEnvelope } from "@/types/api";
+import type { AppErrorBody, AppErrorCode, GiddhEnvelope } from "@/types/api";
 import { APP_ERROR_CODE } from "@/types/api";
 
 /** The one error type the app throws and catches. `message` is safe to show. */
@@ -13,6 +13,10 @@ export class AppError extends Error {
   ) {
     super(message);
     this.name = "AppError";
+  }
+
+  toBody(): AppErrorBody {
+    return { error: { code: this.code, message: this.message } };
   }
 }
 
@@ -53,4 +57,13 @@ export function fromGiddhResponse(
     return appError(APP_ERROR_CODE.notFound, envelope?.message, status);
   }
   return appError(APP_ERROR_CODE.validation, envelope?.message, status || HTTP_STATUS.badRequest);
+}
+
+export function isAppErrorBody(value: unknown): value is AppErrorBody {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "error" in value &&
+    typeof (value as AppErrorBody).error?.code === "string"
+  );
 }

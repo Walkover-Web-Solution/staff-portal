@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { REGION } from "@/constants/regions";
 
-/** What the stored session holds (decision D12). It lives in localStorage. */
+/** What the sealed session cookie holds. Never sent to the browser as-is. */
 export const sessionSchema = z.object({
   sessionId: z.string().min(1),
   /** ISO timestamp from Giddh session.expiresAt. */
@@ -24,3 +24,11 @@ export const sessionSchema = z.object({
 });
 
 export type Session = z.infer<typeof sessionSchema>;
+
+/** The part of the session the browser may see. */
+export type PublicSession = Pick<Session, "user" | "company" | "branch" | "region">;
+
+export function toPublicSession(session: Session): PublicSession {
+  const { user, company, branch, region } = session;
+  return { user, company, branch, region };
+}

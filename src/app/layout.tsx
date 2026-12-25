@@ -6,6 +6,7 @@ import { AppProviders } from "@/components/providers/app-providers";
 import { getBrandConfig } from "@/config/brand";
 import { IS_PRODUCTION } from "@/config/env";
 import { TEST_IDS } from "@/constants/test-ids";
+import { THEME_INIT_SCRIPT } from "@/features/preferences/theme-script";
 import { formatMessage, messages } from "@/messages";
 
 import "./globals.css";
@@ -29,6 +30,8 @@ export const viewport: Viewport = {
   themeColor: brand.theme.primary,
   width: "device-width",
   initialScale: 1,
+  // Lets the page reach under a phone's notch and home bar; padding keeps content clear of them.
+  viewportFit: "cover",
 };
 
 /** Brand colours become CSS variables, so a white-label tenant restyles without code (D6). */
@@ -43,7 +46,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       style={brandStyle}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      // The theme script below sets the dark class before React starts.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <a
           href="#main"
@@ -52,7 +60,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           {messages.app.skipToContent}
         </a>
-        <AppProviders pwaDisabled={!IS_PRODUCTION}>{children}</AppProviders>
+        <AppProviders pwaDisabled={!IS_PRODUCTION} themeColor={brand.theme.primary}>
+          {children}
+        </AppProviders>
       </body>
     </html>
   );

@@ -1,50 +1,50 @@
+import "server-only";
+
+import { sealData, unsealData } from "iron-session";
+import { cookies } from "next/headers";
 import { z } from "zod";
 
+import { getServerEnv } from "@/config/env";
+import { COOKIE, PENDING_TWO_FACTOR_MAX_AGE_SECONDS } from "@/constants/cookies";
 import { REGION } from "@/constants/regions";
-import { PENDING_TWO_FACTOR_MAX_AGE_SECONDS, STORAGE_KEY } from "@/constants/storage";
 
-const MS_PER_SECOND = 1000;
-
-/** Who is halfway through two-factor sign-in. Lives in sessionStorage for 10 minutes (D12). */
-const storedSchema = z.object({
+/** Who is halfway through two-factor sign-in. Lives in a short httpOnly cookie. */
+const pendingSchema = z.object({
   mobileNumber: z.string().min(1),
   countryCode: z.string().min(1),
   region: z.enum([REGION.india, REGION.unitedKingdom]),
-  expiresAt: z.number(),
 });
 
-export type PendingTwoFactor = Omit<z.infer<typeof storedSchema>, "expiresAt">;
+export type PendingTwoFactor = z.infer<typeof pendingSchema>;
 
-export function writePendingTwoFactor(pending: PendingTwoFactor, now = Date.now()): void {
-  const expiresAt = now + PENDING_TWO_FACTOR_MAX_AGE_SECONDS * MS_PER_SECOND;
-  window.sessionStorage.setItem(
-    STORAGE_KEY.pendingTwoFactor,
-    JSON.stringify({ ...pending, expiresAt }),
-  );
+export async function writePendingTwoFactor(pending: PendingTwoFactor): Promise<void> {
+  const sealed = await sealData(pending, {
+    password: getServerEnv().SESSION_PASSWORD,
+    ttl: PENDING_TWO_FACTOR_MAX_AGE_SECONDS,
+  });
+  (await cookies()).set(COOKIE.pendingTwoFactor, sealed, {
+    httpOnly: true,
+    secure: getServerEnv().NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: PENDING_TWO_FACTOR_MAX_AGE_SECONDS,
+  });
 }
 
-/** Validates a stored value. Returns null when absent, malformed or older than 10 minutes. */
-export function parsePendingTwoFactor(
-  raw: string | null,
-  now = Date.now(),
-): PendingTwoFactor | null {
-  if (!raw) return null;
+export async function readPendingTwoFactor(): Promise<PendingTwoFactor | null> {
+  const sealed = (await cookies()).get(COOKIE.pendingTwoFactor)?.value;
+  if (!sealed) return null;
   try {
-    const parsed = storedSchema.safeParse(JSON.parse(raw));
-    if (!parsed.success || parsed.data.expiresAt <= now) return null;
-    const { mobileNumber, countryCode, region } = parsed.data;
-    return { mobileNumber, countryCode, region };
+    const data = await unsealData<unknown>(sealed, { password: getServerEnv().SESSION_PASSWORD });
+    const parsed = pendingSchema.safeParse(data);
+    return parsed.success ? parsed.data : null;
   } catch {
     return null;
   }
 }
 
-export function readPendingTwoFactor(): PendingTwoFactor | null {
-  return parsePendingTwoFactor(window.sessionStorage.getItem(STORAGE_KEY.pendingTwoFactor));
-}
-
-export function clearPendingTwoFactor(): void {
-  window.sessionStorage.removeItem(STORAGE_KEY.pendingTwoFactor);
+export async function clearPendingTwoFactor(): Promise<void> {
+  (await cookies()).delete(COOKIE.pendingTwoFactor);
 }
 
 /** Shows only the last digits, e.g. "+91 ••••••3210". */

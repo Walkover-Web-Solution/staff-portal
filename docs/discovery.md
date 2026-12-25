@@ -260,3 +260,56 @@ Widget `366c…3033` ("AdminPanelHighRateLimit", MSG91 company 40411) is email o
 
 - **Q19 (new, blocking for sign-in):** why does the test API reject this widget's token? Is `apitest.giddh.com` set up to verify tokens from MSG91 company 40411 / this widget? Does `auth-login` need more fields for an email token (`emailId`, `emailIdAccessToken`, `emailIdAuthType`, `type`)? We send only `accessToken`, as the panel does, and will not guess the others.
 - **Q19 answered (2026-12-21):** the first widget (MSG91 company 40411) was most likely the wrong MSG91 account. With the test panel's widget (`3368…3239`, MSG91 company 205968, set through `MSG91_OTP_WIDGET_ID` / `MSG91_OTP_TOKEN_AUTH`), a fresh token sent once to `POST /v2/auth-login` on `apitest.giddh.com` returned a session. Tokens work once: a replayed token gets the same 401 "Invalid access token provided."
+
+## 10. Production API docs check (2026-12-25)
+
+Giddh's production docs (`https://giddh.com/api/llms.txt`) now document the two petty cash calls that were missing (D-6 closed). The app keeps calling `apitest.giddh.com`.
+
+| Call                              | Docs say                                                                                                                                                                                        | What we do                                                                            |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `pettycash-manager/generate`      | `entryType` query `SALES` / `EXPENSE` / `DEPOSIT`. Body `transactions`, `attachedFiles`, `chequeNumber`, `entryType`, `entryDate`, `baseAccount`. 406 when an account is not an expense account | Lowercase `expense` / `sales` and `attachedFileUniqueNames`, both verified live in §8 |
+| `pettycash-manager/client-report` | Listed as `GET` with a body `{ from, to }`. Returns the user's claims and claims by others on accounts shared with the user                                                                     | `POST`, verified live in §8                                                           |
+| `ledger/upload`                   | Multipart `file`. 200 with `uniqueName` and the file as base64                                                                                                                                  | Same                                                                                  |
+| `ledger/upload/{file}`            | Signed-in read of a stored file as base64                                                                                                                                                       | Used for receipt images instead of the public `image/{file}`                          |
+| `v3/account-search`               | `page`, `count` (default 50), no page total                                                                                                                                                     | Read every page on the server (D13)                                                   |
+| `brief-accounts`                  | `page`, `count` (default 20)                                                                                                                                                                    | `count=0`, as the mobile app sends and as verified live (C4)                          |
+
+**Questions changed**
+
+- **Q13 closed** for our use: pages are read until one comes back short.
+- **Q16:** the docs' own sample response shows the payment mode not stored, so this looks intended. Still worth confirming with the backend team.
+- **Q20 (new):** the docs' body uses `attachedFiles`; the mobile app and our live test use `attachedFileUniqueNames`, which stored the file. Which one is the supported key?
+- **Q21 (new):** `client-report` can include other people's claims on shared accounts. Should the list mark those, or is "Created by" in details enough?
+- **Still open:** Q6 (rejected amounts in the chart total), Q7 (other receipt file types), Q8 (details from a link), S1 (chat widget id), Google sign-in (needs a client id whose allowed origins include this site).
+
+## 11. Live end-to-end test and gap report (2026-12-25)
+
+Run on `staff.giddh.com` (our app) and `test.giddh.com` (Giddh panel), company "Petty cash working", same user as employee and approver. Three test claims were made in our app and acted on in the panel.
+
+| Claim                                    | Made in our app                                                  | Action in the panel         | What `client-report` answered afterwards                         |
+| ---------------------------------------- | ---------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------- |
+| E2E TEST 1, expense, two accounts, ₹3.50 | 2 receipts (one 3 MB photo shrunk), mode of payment "petty cash" | Approved as "Cash Expenses" | `approved`, amount **5.5**, `fileNames: [null]`                  |
+| E2E TEST 2, expense, one account, ₹1.25  | 1 receipt, mode of payment "Cash"                                | Rejected with a reason      | `rejected`, amount 1.25, reason in `statusMessage`, receipt kept |
+| E2E TEST 3, income, one account, ₹2.00   | no receipt, dated yesterday, mode of payment "SBI"               | Approved as "Cash Sales"    | `approved`, amount 2, `fileNames: [null]`                        |
+
+**Worked:** sign-in, company, new claim form, receipt upload and shrink, account search, save, pending row, details and receipt photos, the claim and its receipts showing in the panel, reject reason coming back.
+
+**Gaps in our app (all fixed, D14)**
+
+| #   | Gap                                                                                        | Seen as                                                   |
+| --- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| G1  | After approval Giddh sends `fileNames: [null]`. Our server refused the whole answer        | Claims list showed "Something went wrong" for that period |
+| G2  | One row in an unknown shape failed the whole list                                          | Same                                                      |
+| G3  | Unexpected server errors were not written to the log                                       | Nothing to trace G1 with                                  |
+| G4  | The list kept its old answer for 30 seconds and did not ask again on return                | A claim stayed "Pending" after it was approved            |
+| G5  | Reading the session checked the clock in a way Next reports as an error on every page view | `Date.now()` errors filling the server log                |
+| G6  | Giddh returns payment modes in a different order on each call                              | The dropdown order kept changing                          |
+
+**Behaviour of Giddh itself (not fixable in this app; questions for the backend team)**
+
+- **Q22. Multi-account claim total changes on approval.** TEST 1 was sent as expense 1.50 + Purchases 2.00 = 3.50. The panel's approval form showed one line of 1.50 and a total of 3.50, and after approval the claim reads 5.50. Single-account claims keep their amount. The mobile app sends the same body, so it should behave the same.
+- **Q16 confirmed.** Mode of payment is not stored: the panel shows "Others" and the approver must pick the payment mode again.
+- **Receipts leave the claim on approval.** `fileNames` becomes `[null]`, so an approved claim shows no receipts to the employee. Rejected and pending claims keep them.
+- **Q20 closed.** `attachedFileUniqueNames` is the key that works: both photos showed in the panel.
+- The claims list gives one account name per claim (`particularAccount`), so a claim with several accounts shows only the first, in our app and in the panel.
+- Details opened before an approval keep the old status until the list is opened again.

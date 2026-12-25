@@ -17,6 +17,9 @@
   --color-status-approved-bg: var(--status-approved-bg);
   --color-status-rejected: var(--status-rejected);
   --color-status-rejected-bg: var(--status-rejected-bg);
+  --color-chart-approved: var(--chart-approved);
+  --color-chart-pending: var(--chart-pending);
+  --color-chart-rejected: var(--chart-rejected);
   --spacing-touch: var(--touch-target);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -72,6 +75,10 @@
   --status-approved-bg: #dcfce7;
   --status-rejected: #991b1b;
   --status-rejected-bg: #fee2e2;
+  /* Spending chart slices: 3:1 or better on white (WCAG 1.4.11) */
+  --chart-approved: #16a34a;
+  --chart-pending: #d97706;
+  --chart-rejected: #dc2626;
   /* Minimum touch target (WCAG 2.5.5) */
   --touch-target: 2.75rem;
   --background: oklch(1 0 0);
@@ -109,14 +116,25 @@
 }
 
 .dark {
+  /* The brand colour, lightened so it reads on a dark page; dark text sits on it. */
+  --primary: color-mix(in oklch, var(--brand-primary) 60%, white);
+  --primary-foreground: oklch(0.145 0 0);
+  --ring: color-mix(in oklch, var(--brand-primary) 60%, white);
+  --status-pending: #fcd34d;
+  --status-pending-bg: #451a03;
+  --status-approved: #86efac;
+  --status-approved-bg: #052e16;
+  --status-rejected: #fca5a5;
+  --status-rejected-bg: #450a0a;
+  --chart-approved: #22c55e;
+  --chart-pending: #f59e0b;
+  --chart-rejected: #ef4444;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -126,7 +144,6 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
