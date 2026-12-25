@@ -66,10 +66,11 @@ All scripts, copied from `package.json`:
 | `MSG91_CHAT_WIDGET_ID` | no                         | Declared in the schema; nothing reads it at this commit (chat is left out, [D13](decisions.md))                                                                                                                  | none                        | no                                                    |
 | `NODE_ENV`             | set by Next, do not set it | `production` makes cookies `Secure` and turns the service worker on (`src/config/env.ts:IS_PRODUCTION`)                                                                                                          | `development`               | only as its effect                                    |
 | `CI`                   | no                         | Read only by `playwright.config.ts`: retries, reporter, no reuse of a running server                                                                                                                             | unset                       | no                                                    |
+| `EMBARKO_DEPLOY_TOKEN` | not on your machine        | Not an app setting. The Embarko deploy key, kept only as a GitHub secret and read by `scripts/deploy-embarko.mjs` in the Deploy workflow ([20-deployment.md](20-deployment.md)). Never put it in an env file     |
 
 Copy `.env.example` → `.env.local` and fill in. Never commit real secrets.
 
-- `.env.example` lists the seven app variables above (all except `NODE_ENV` and `CI`). Only `GIDDH_API_URL` has a value in it; the rest are empty.
+- `.env.example` lists the seven app variables above (all except `NODE_ENV`, `CI` and `EMBARKO_DEPLOY_TOKEN`). Only `GIDDH_API_URL` has a value in it; the rest are empty.
 - `.gitignore` ignores every `.env*` file except `.env.example`.
 - No variable uses the `NEXT_PUBLIC_` prefix. The two MSG91 values reach the browser as props from a server component, read per request ([D11](decisions.md)). <!-- verify:ignore -->
 

@@ -1,0 +1,51 @@
+name: Deploy
+
+# Puts `main` live on Embarko once CI has passed on it (decision D20).
+# "Run workflow" on `main` deploys the same way, for a deploy with no new merge.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Put main live on Embarko
+    # Only a push to this repository's own `main` whose CI passed, or a manual run on `main`.
+    # A pull request can never start a deploy, even from a branch that is also called main.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # One deploy at a time. A waiting deploy is replaced by a newer one; a running one finishes.
+    # On the job, not the workflow, so a run that is skipped never takes a waiting deploy's place.
+    concurrency:
+      group: deploy-live
+      cancel-in-progress: false
+    environment:
+      name: live
+      url: https://staff.giddh.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      # Checked here as well as in the script: this file always comes from `main`,
+      # the script comes from the commit being deployed.
+      - name: Stop unless this is the newest commit on main
+        run: test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Package, upload and wait until live
+        env:
+          EMBARKO_DEPLOY_TOKEN: ${{ secrets.EMBARKO_DEPLOY_TOKEN }}
+        run: node scripts/deploy-embarko.mjs

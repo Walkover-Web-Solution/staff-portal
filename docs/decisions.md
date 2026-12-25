@@ -216,4 +216,17 @@ Found while writing the doc set on 2026-12-25. The entries above are left as wri
 
 **Checked:** unit tests for the pop-up helper, the profile reader, the route and the button; a browser run against a stand-in Giddh server with a stand-in for Google's script, on phone and desktop sizes, light and dark. Not checked: a real Google sign-in against the Giddh test API.
 
+## D20. Merging into `main` deploys (2026-12-25)
+
+- **Asked for:** "Setup on embarko when pr merge on github it deploy in embarko if possible".
+- **Before.** Every deploy was by hand: a package made on a laptop and uploaded with a key kept there, after the owner's yes each time. `main` and the live site could differ, and did (D16).
+- **Choice.** A second workflow, `.github/workflows/deploy.yml`, starts when CI passes on `main` and runs `scripts/deploy-embarko.mjs`, which packages the commit, uploads it to Embarko and waits until Embarko says it is live. Embarko has no GitHub link of its own; its docs name a workflow calling the deploy API as the way to do this.
+- **The owner's yes moves to the merge.** There is one live environment and no staging, so merging is now the act that changes the live site. Agents still merge only when asked.
+- **Only `main`, only its newest commit, only after CI.** A pull request cannot start a deploy or read the key. An old run started again deploys nothing; going back is a rollback in Embarko.
+- **The key** is the GitHub secret `EMBARKO_DEPLOY_TOKEN` and nowhere in the repo. It belongs on the environment `live`, limited to `main`, so that only the workflow on `main` can read it.
+- **Given up.** Embarko's check that a deploy was built on the version that is live: a workflow upload does not say what it was built on, so it replaces whatever is live. `main` is the one source, and hand uploads stop.
+- **Left open for the owner.** GitHub can hold each deploy until a reviewer approves it (environment `live`, Required reviewers). Not turned on.
+
+**Checked:** the script against a stand-in for Embarko's API on one machine (live, failed build, refused upload, wrong key, no key, server unreachable), its package compared file by file with the last hand upload, and a second reviewer's read of the workflow, whose findings are fixed. **Not checked before the merge:** the workflow itself, which GitHub runs only once it is on `main`, and a real upload from it.
+
 <!-- verify:ignore-end -->

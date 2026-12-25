@@ -69,7 +69,7 @@ Calls go one way: pages → features → lib. Config, constants, messages and ty
 
 What enforces it:
 
-- `eslint.config.mjs` bans `process.env` outside `src/config/env.ts` (plus `next.config.ts`, `playwright.config.ts`, `src/app/sw.ts`) and bans `fetch` in pages, layouts and components.
+- `eslint.config.mjs` bans `process.env` outside `src/config/env.ts` (plus `next.config.ts`, `playwright.config.ts`, `src/app/sw.ts` and the deploy script) and bans `fetch` in pages, layouts and components.
 - `import "server-only"` at the top of `src/lib/api/giddh-client.ts`, `src/lib/api/route-handler.ts`, `src/lib/auth/session.ts`, `src/config/env.ts` and each feature's `server.ts` makes the build fail if browser code imports them.
 - The import directions in the table are observed, not linted. The rest of [D8](decisions.md) (Giddh paths, page URLs, text and test ids each in one file) is also a convention with no lint rule. Hard rules are in [docs/AGENTS.md](AGENTS.md).
 
