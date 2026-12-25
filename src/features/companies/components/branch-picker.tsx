@@ -1,34 +1,52 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { QueryGate } from "@/components/shared/query-gate";
 import { SelectionList } from "@/components/shared/selection-list";
+import { ROUTES } from "@/constants/routes";
+import { useHydrated } from "@/lib/use-hydrated";
 import { messages } from "@/messages";
 
 import { useBranches, useSelectBranch, useSession } from "../hooks";
 
 export function BranchPicker() {
+  const hydrated = useHydrated();
+  const router = useRouter();
   const session = useSession();
-  const branches = useBranches(session.data?.company?.uniqueName);
+  const company = session.data?.company?.uniqueName;
+  const branches = useBranches(company);
   const select = useSelectBranch();
+  // A branch belongs to a company, so one is chosen first.
+  const noCompany = Boolean(session.data) && !company;
+  useEffect(() => {
+    if (noCompany) router.replace(ROUTES.companies);
+  }, [noCompany, router]);
 
-  const error = session.error ?? branches.error;
-  if (error) {
-    const retry = () => void (session.isError ? session.refetch() : branches.refetch());
-    return <ErrorState message={error.message} onRetry={retry} />;
-  }
-  if (!branches.data) return <LoadingState />;
-  if (branches.data.length === 0) {
-    return <EmptyState title={messages.branches.emptyTitle} hint={messages.branches.emptyHint} />;
+  if (!hydrated || noCompany) return <LoadingState />;
+  if (!session.data && session.isError) {
+    return <ErrorState message={session.error.message} onRetry={() => void session.refetch()} />;
   }
   return (
-    <SelectionList
-      label={messages.branches.title}
-      items={branches.data}
-      currentId={session.data?.branch?.uniqueName}
-      disabled={select.isPending}
-      onSelect={(uniqueName) => select.mutate(uniqueName)}
-    />
+    <QueryGate query={branches}>
+      {(items) =>
+        items.length === 0 ? (
+          <EmptyState title={messages.branches.emptyTitle} hint={messages.branches.emptyHint} />
+        ) : (
+          <SelectionList
+            label={messages.branches.title}
+            items={items}
+            currentId={session.data?.branch?.uniqueName}
+            disabled={select.isPending}
+            onSelect={(uniqueName) => select.mutate(uniqueName)}
+            text={messages.branches}
+          />
+        )
+      }
+    </QueryGate>
   );
 }

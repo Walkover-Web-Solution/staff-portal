@@ -1,32 +1,35 @@
-import { Suspense } from "react";
-
-import { LoadingState } from "@/components/shared/loading-state";
+import { InstallButton } from "@/components/shared/install-button";
 import { getBrandConfig } from "@/config/brand";
 import { TEST_IDS } from "@/constants/test-ids";
-import { LogoutButton } from "@/features/auth/components/logout-button";
-import { requireSession } from "@/lib/auth/require-session";
+import { AppMenu } from "@/features/companies/components/app-menu";
 import { formatMessage, messages } from "@/messages";
 
-/** Signed-in shell. The session check streams inside Suspense (Cache Components). */
-async function SessionGate({ children }: { children: React.ReactNode }) {
-  await requireSession();
-  return <>{children}</>;
-}
-
+/**
+ * Signed-in shell. It holds no private data, so it is the same for everyone and
+ * the service worker can keep it for offline use. Who may see what is decided
+ * where the data is: proxy.ts turns away visitors with no session cookie, every
+ * /api route checks the session, and the screens wait for it in the browser (D15).
+ */
 export default function AppLayout({ children }: LayoutProps<"/">) {
-  const appName = formatMessage(messages.app.name, { brandName: getBrandConfig().brandName });
+  const { brandName, calendlyUrl, salesEmail, supportEmail } = getBrandConfig();
+  const appName = formatMessage(messages.app.name, { brandName });
   return (
     <>
-      <header data-testid={TEST_IDS.appHeader} className="border-b">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-2">
-          <span className="font-semibold">{appName}</span>
-          <LogoutButton />
+      <header
+        data-testid={TEST_IDS.appHeader}
+        className="sticky top-0 z-30 border-b bg-background pt-[env(safe-area-inset-top)]"
+      >
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2">
+          <span className="min-w-0 truncate font-semibold">{appName}</span>
+          <div className="flex shrink-0 items-center gap-1">
+            <InstallButton appName={appName} />
+            <AppMenu brand={{ calendlyUrl, salesEmail, supportEmail }} />
+          </div>
         </div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">
-        <Suspense fallback={<LoadingState />}>
-          <SessionGate>{children}</SessionGate>
-        </Suspense>
+      {/* Room at the bottom for the action bar phones show there (PageHeader). */}
+      <main id="main" className="mx-auto w-full max-w-2xl flex-1 px-4 pt-4 pb-28 sm:py-6">
+        {children}
       </main>
     </>
   );

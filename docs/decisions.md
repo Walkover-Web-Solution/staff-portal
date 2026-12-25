@@ -39,7 +39,7 @@ Each decision says what we chose, why, and what would change it.
 - **Choice:** every brand value (name, emails, Calendly, logos, colours, Google and MSG91 ids, API hosts) is read from one `BrandConfig`. V1 fills it with Giddh defaults. A later step loads it from `GET <apiUrl>white-label` per host, with a cache expiry. The manifest and icons come from a route handler.
 - **Why:** the owner asked for white-label support, and the panel's rules forbid hard-coded brand text. Designing for it now avoids rewriting screens later.
 
-## D7. The service worker never caches our API (2026-12-19)
+## D7. The service worker never caches our API (2026-12-19, changed by D15)
 
 - **Choice:** `/api/*` is `NetworkOnly` in `src/app/sw.ts`, ahead of Serwist's default rules. Pages and static assets use Serwist's defaults. A failed page load shows the precached `/offline` page. The service worker is off in development.
 - **Why:** claims and receipts are private, and a phone or office PC may be shared. V1 asks for an offline fallback, not offline data. Data is fetched in the browser through the BFF, so cached pages hold only the app shell.
@@ -76,10 +76,86 @@ Each decision says what we chose, why, and what would change it.
 
 - **Choice:**
   - The selected company and branch live in the sealed session cookie. The server accepts a selection only if it is in the list Giddh returns for the user, and choosing a company clears the branch.
-  - Pages under `/petty-cash` need a company, and a branch when `branchCount > 1` (`requireWorkspace()`).
+  - Pages under `/petty-cash` need a company, and a branch when `branchCount > 1`. This check moved from the server to the browser in D15.
   - The browser reads the company name and claims from `/api/*`, never from the page itself, so a page kept by the service worker holds no private data (D7). Signing out clears the query cache.
   - `GET /api/claims` carries the company and branch the screen is showing. If another tab switched company, the server answers 409 instead of returning the other company's claims.
   - Status filters work on the claims loaded so far, as in the mobile app. "Load more" replaces infinite scroll, because a button works for keyboard and screen reader users.
   - A status or type we don't know is shown without a badge or label, never guessed (Q17).
-- **Not built yet:** the spending chart (Q6), claim details (Q8), receipts, and creating a claim (Q16). Archived branches are listed as Giddh returns them (Q12).
-- **Note:** the direct-API branch (PR #7) also adds a "D12". Whichever merges second must renumber.
+- **Built later:** the spending chart, claim details, receipts and creating a claim (D13). Archived branches are listed as Giddh returns them (Q12).
+- **Note:** the direct-API change (PR #7) also added a "D12". It was set aside, see D16.
+
+## D13. Create claim, receipts, claim details, spending chart and menu (2026-12-25)
+
+Sources: the two mobile guides, the live test in discovery §8, and Giddh's production API docs (`https://giddh.com/api/llms.txt`, read on 2026-12-25). The app still calls `apitest.giddh.com` only (D1).
+
+- **Create claim.** `POST /api/claims` validates with `createClaimSchema` and sends the mobile app's body to `pettycash-manager/generate?entryType=expense|sales`. The three checks are the mobile app's: a payment mode, at least one account, every amount above zero. A create is never retried, because a retry could make the claim twice. Giddh's own error text is shown as it is.
+  - **Receipt key.** We send `attachedFileUniqueNames`, as the mobile app does and as the live test stored (§8). The production docs' example uses `attachedFiles`, and its own response shows no file stored. See Q20.
+  - **Payment mode (Q16).** Still required and sent as `baseAccount`, as the mobile app does. The docs' sample response also comes back with an empty `particular` and `othersCategory: true`, so not storing it looks like how the API behaves, not a mistake in our call.
+  - **Branch.** The docs say a claim without `branchUniqueName` goes to the head-office branch. D4 already sends the branch whenever the company has more than one.
+- **Accounts for line items.** `v3/account-search` answers 50 rows a page and no page total (docs). The server reads page after page until a page comes back short (at most 40 pages) and keeps rows of type `ACCOUNT`. Search is done in the browser, as the mobile guide says. This closes Q13 for our use.
+- **Receipts.** Up to 5 photos, 2 MB each, JPEG, PNG or WebP (Q7 is still open for other types). A photo uploads as soon as it is picked. The server checks the size and reads the first bytes to make sure it is one of those formats, whatever the file is called.
+  - **Photos over 2 MB** are scaled down in the browser (longest side 2000 px, JPEG) before upload. Phone photos are usually larger than 2 MB, so without this most would be refused. Not in the mobile guide; it changes no API call.
+  - **No clean-up.** A photo that was uploaded and then removed, or whose claim was never saved, stays in Giddh. No delete call is in scope.
+- **Receipt images (D5, Q18).** `GET /api/companies/{c}/images/{file}` reads the file with the session from `ledger/upload/{file}` (documented, signed-in, base64), not from the public `image/{file}` URL. It answers only for the selected company, only image bytes, with `Cache-Control: private`.
+- **Claim details (Q8).** Shown from the lists already loaded, as the mobile app does. Since D15 the lists are also saved on the device, so details survive a reload; a claim that is in no loaded list still says to open it from the list. `pettycash-manager/ledger/{id}` is not used: the docs call it "for admin" and a plain employee's access is unverified.
+- **List rows** show a receipt count, not a thumbnail. Each thumbnail would download a full-size photo, up to 50 a page.
+- **Spending chart (Q6).** Built from the claims loaded so far: expenses only, by status, total = approved + pending + rejected. It says so when more claims can still be loaded. Whether rejected amounts belong in the total is still Q6.
+- **Menu.** Name and email, switch company and branch, schedule a meeting, sales and support emails (open the mail app or copy), log out. "Chat with us" is left out until a chat widget id exists (S1). The header never starts the session request itself; the page does (see below).
+- **Pages kept hidden by Next.** With Cache Components, a page you leave stays mounted and hidden. So: a half-written claim survives a look at another screen; a saved or discarded claim is replaced by an empty form; a draft is dropped when the company or branch changes; element ids come from `useId`; tests look only at the visible page. A request started from the header could finish before the page below it hydrated and break hydration, so the header reads the session only once the menu is open.
+- **Who sees a claim.** The docs say `client-report` returns the user's own claims and also claims other people made on accounts shared with the user, so details show "Created by".
+
+**Checked:** 53 unit tests, 14 smoke tests, and a 40-step browser run against a stand-in Giddh server (form, upload, shrink, paging, save, details, guards). **Not checked:** a real claim on `apitest.giddh.com` with these screens.
+
+## D14. Fixes from the live end-to-end test (2026-12-25)
+
+The test and its findings are in discovery §11.
+
+- **Approved claims.** `fileNames` may hold nulls; they are dropped. An approved claim therefore shows no receipts, because Giddh no longer returns them.
+- **One unreadable row never hides the list.** Each row is checked on its own; a row in an unknown shape is left out and its field paths are logged.
+- **Server errors are logged.** Any error that is not one of ours is written to the server log with the route. Only error names and field paths are logged, never tokens or user data. Next's own signals are passed on untouched (`unstable_rethrow`).
+- **Claims are always fresh.** The claims list asks Giddh again when the list is opened again and when the browser tab gets focus. Other data keeps its 30 seconds.
+- **Session read.** `readSession` calls `io()` before unsealing, so Next treats the clock read as request-time work (Cache Components).
+- **Payment modes are sorted by name**, because Giddh's order changes between calls.
+- **Not changed:** a claim may still have several accounts, as in the mobile app, although Giddh changes its total on approval (Q22). Limiting a claim to one account would be a product decision.
+
+## D15. Offline use, remembered state, theme, install, camera and keyboard (2026-12-25)
+
+Asked for by the product owner on 2026-12-25. None of this changes a Giddh API call.
+
+- **Pages are plain shells; the sign-in and company checks run in the browser.**
+  - Before: every page under `/petty-cash` checked the session on the server and redirected. After sign-in the app asked for `/petty-cash`, the server answered "go to `/companies`", and Next's router remembered that answer. The first click on a company was sent back to `/companies` by that memory. This was the "first click does nothing" bug.
+  - Now: pages hold no private data and are the same for everyone. `proxy.ts` still turns away a visitor with no session cookie. Every `/api` route still checks the session and the selected company on the server; that is where the data is protected, and it has not changed. `WorkspaceGate` sends a signed-in person without a company to `/companies` (or `/branches`). A cookie that is not valid gets a page with no data and then the sign-in screen (smoke-tested).
+  - Claim details moved from `/petty-cash/{id}` to `/petty-cash/claim?id={id}`, one fixed page, so it can be kept for offline use. Both new-claim pages are built ahead of time.
+- **Offline: what is kept, and where (this changes D7).**
+  - D7 kept nothing, because a device may be shared. The owner now wants saved claims to be visible offline, so:
+  - _Page shells_ are kept by the service worker (`app-pages`, newest when online, saved copy when not). They are fetched once after sign-in. In-app page data (`RSC` requests) is never cached; offline, Next falls back to a full page load, which is served from the shells.
+  - _Lists_ the app has loaded (session summary, companies, branches, financial years, claims, payment modes, accounts) are saved by the app in IndexedDB and read back on start. Saved data older than 7 days is ignored. No token is ever stored; the session stays in the httpOnly cookie.
+  - _Receipt photos_ that were opened are kept by the service worker (`receipt-images`, 60 at most).
+  - The service worker still never caches any other `/api` answer.
+  - **Removal.** Log-out deletes saved lists, waiting claims, drafts, filters and receipt photos. If a different person signs in on the device, the same is deleted before anything is shown. When the server says the session ended, the saved lists go; a draft and waiting claims stay for the same person.
+  - **Risk accepted:** until log-out, someone with the unlocked device can read the saved claims without a connection. A person who shares a device should log out.
+- **Claims written offline (the outbox).**
+  - Without a connection, Save keeps the claim and its photos on the device (IndexedDB). It is shown in its own "Waiting to upload" block above the list, never mixed into the real claims, and the menu's log-out warns about it.
+  - It is sent when the connection returns, when the app opens, or with "Upload now": photos first, then the claim, one claim at a time, oldest first, only for the selected company and branch (the server refuses a claim for any other).
+  - **Never sent twice by itself.** If the connection drops while the claim itself is being sent, we cannot know whether Giddh got it (the create call has no idempotency key that we know of). The claim is marked "Not confirmed" and the person checks the list and chooses "Send again" or "Remove". A photo upload is safe to repeat and is retried. If Giddh refuses a claim, its reason is shown and the next claim is tried.
+  - A photo picked offline in a form that is still open uploads by itself when the connection returns.
+- **Filters in the address.** Period, custom dates and status on the claims list, and the search text on the company and branch lists, are query params (`period`, `from`, `to`, `status`, `q`), written with `history.replaceState`. Only values that differ from the default are written. A reload or a shared link shows the same view.
+- **Remembered on the device (localStorage, through one checked wrapper).** Theme (kept after log-out, it describes the device). Per person, company and branch: the last claims filters, the mode of payment used last, and the claim being written (per type; photos already uploaded are kept, a photo still waiting for a connection is not). The address wins over a remembered filter. Everything read back is checked with Zod, so an old value can never break a screen.
+- **Theme.** System (default), light or dark, chosen in the menu. A small inline script sets it before the first paint, so there is no flash. In dark mode the brand colour is lightened so it still passes contrast.
+- **Install button.** Shown in the header and on the sign-in page only when the browser can install (`beforeinstallprompt`), or as "Add to Home Screen" steps on iPhone and iPad, which have no install prompt. Hidden once installed or when opened as an installed app. The manifest also offers "New expense" and "New income" shortcuts.
+- **Camera.** "Take photo" sits beside "Choose photos". On a phone or tablet it opens the device's camera (`capture="environment"`). On a computer it opens an in-app camera (`getUserMedia`), which is on only while that dialog is open. The photo goes through the same size and type checks as any other.
+- **Keyboard.** Arrow keys, Home and End move through the company, branch, claim-type, claims, account, receipt and menu lists, the status choices and the theme choice; Space opens a focused row; Enter in a search box takes the first match; left and right arrows page through receipts. Tab, Shift+Tab, Enter and Esc work as the browser and dialogs do them.
+- **Phone layout.** The main action of a screen (New claim, Save claim) is a full-width bar at the bottom, inside the safe area; the header stays at the top; the status choices scroll sideways instead of wrapping.
+- **Not done / to know:**
+  - Lists are written to the device a moment after they load (at most every 0.3 s). Closing the page inside that moment can lose that one update; the next load fetches it again.
+  - Waiting claims of another company are sent only after that company is selected.
+  - Details of a claim opened before it was approved still show the old status until the list is opened again (as before).
+  - iOS: not tested on a real iPhone. The install steps and camera field follow Safari's documented behaviour.
+
+**Checked:** 79 unit tests, 18 smoke tests, the earlier 41-step browser run, and a new 53-step run against the stand-in Giddh server covering first click, search, filters, theme, keyboard, camera, drafts, install button, offline viewing, offline save, sync after reconnecting, and log-out clean-up. **Not checked:** the live site, a real phone, Lighthouse.
+
+## D16. `main` goes back to calls through our own server (2026-12-25)
+
+- **What happened.** PR #7 (browser calls Giddh directly) was merged into `main` on 2026-12-21. Sign-in then failed on `staff.giddh.com`: Giddh looks up the white-label tenant from the request's `Origin` and answered "White label with domain … not found" for our domain. On 2026-12-22 the live site was rolled back to the version before PR #7, and everything since (D12 to D15) was built on that version.
+- **Choice.** The pull request that brings D12 to D15 into `main` keeps the server-side calls and leaves out PR #7's code. Nothing is lost: the direct-call work is commit `776e123` in the history.
+- **When to come back to it.** Once the Giddh backend registers `staff.giddh.com` (and any other domain we serve) as an allowed origin. Offline use (D15) keeps working either way, because it stores what the browser has loaded, not how it was loaded.

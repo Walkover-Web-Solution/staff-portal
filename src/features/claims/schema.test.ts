@@ -43,6 +43,41 @@ describe("parseClaimsPage", () => {
     });
   });
 
+  it("reads an approved claim, whose receipt list Giddh sends as [null]", () => {
+    // Shape seen live on 2026-12-25, right after approval in the Giddh panel.
+    const approved = {
+      ...entry,
+      status: "approved",
+      entryType: "expense",
+      fileNames: [null],
+      statusMessage: null,
+      baseAccount: { name: "Others", parentGroups: [] },
+      baseAccountCategory: null,
+      createdBy: { name: "Test User", uniqueName: "test@example.com" },
+    };
+    const results = [{ entries: [approved, { ...entry, fileNames: ["f1", null, "f2"] }] }];
+    const { claims } = parseClaimsPage({ page: 1, totalPages: 1, results });
+    expect(claims[0]).toMatchObject({ status: "approved", receipts: [], createdBy: "Test User" });
+    expect(claims[1]?.receipts).toEqual(["f1", "f2"]);
+  });
+
+  it("leaves out a row it cannot read and keeps the rest", () => {
+    const skipped: unknown[] = [];
+    const results = [
+      {
+        entries: [
+          { ...entry, amount: "a lot" },
+          { ...entry, uniqueName: "ok" },
+        ],
+      },
+    ];
+    const page = parseClaimsPage({ page: 1, totalPages: 1, results }, (error) =>
+      skipped.push(error),
+    );
+    expect(page.claims.map((claim) => claim.uniqueName)).toEqual(["ok"]);
+    expect(skipped).toHaveLength(1);
+  });
+
   it("reads an empty report", () => {
     expect(parseClaimsPage({ page: 1, totalPages: 0, results: [] }).claims).toEqual([]);
   });

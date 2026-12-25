@@ -47,3 +47,13 @@ export function toGiddhTimezone(offsetMinutes: number): string {
 export function fromInputDate(value: string): string {
   return value ? value.split("-").reverse().join("-") : "";
 }
+
+/** <input type="date"> value (YYYY-MM-DD) from DD-MM-YYYY. Empty when not set. */
+export function apiToInputDate(value: string): string {
+  return value ? value.split("-").reverse().join("-") : "";
+}
+
+/** <input type="date"> value (YYYY-MM-DD) for a date. */
+export function toInputDate(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}

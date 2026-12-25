@@ -19,6 +19,21 @@ export function selectedCompany(session: Session): NonNullable<Session["company"
   throw appError(APP_ERROR_CODE.validation, messages.companies.selectFirst, HTTP_STATUS.badRequest);
 }
 
+/**
+ * The screen says which company and branch it is showing. Another tab may have
+ * switched since, so refuse instead of answering for a different company (D12).
+ */
+export function assertWorkspace(
+  session: Session,
+  shown: { company: string; branch: string },
+): NonNullable<Session["company"]> {
+  const company = selectedCompany(session);
+  if (shown.company !== company.uniqueName || shown.branch !== (session.branch?.uniqueName ?? "")) {
+    throw appError(APP_ERROR_CODE.validation, messages.claims.companyChanged, HTTP_STATUS.conflict);
+  }
+  return company;
+}
+
 export async function fetchCompanies({ session, timezoneOffset }: Context): Promise<Company[]> {
   return parseCompanies(
     await giddhRequest<unknown>({

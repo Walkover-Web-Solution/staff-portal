@@ -3,9 +3,11 @@
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { isWaitingForNetwork } from "@/components/shared/query-gate";
 import { Button } from "@/components/ui/button";
 import { CLAIM_FILTER, type ClaimFilter } from "@/constants/claims";
 import { TEST_IDS } from "@/constants/test-ids";
+import { rovingKeyDown } from "@/lib/keyboard/roving";
 import { messages } from "@/messages";
 
 import type { useClaims } from "../hooks";
@@ -19,6 +21,14 @@ type ClaimsListProps = {
 
 /** Claims loaded so far, filtered by status in the browser as the mobile app does. */
 export function ClaimsList({ claims, filter, onRetry }: ClaimsListProps) {
+  if (isWaitingForNetwork(claims)) {
+    return (
+      <EmptyState
+        title={messages.offline.nothingSavedTitle}
+        hint={messages.offline.nothingSavedHint}
+      />
+    );
+  }
   if (claims.isPending) return <LoadingState />;
   if (!claims.data) return <ErrorState message={claims.error?.message} onRetry={onRetry} />;
 
@@ -28,7 +38,11 @@ export function ClaimsList({ claims, filter, onRetry }: ClaimsListProps) {
   return (
     <div className="flex flex-col gap-4">
       {visible.length > 0 ? (
-        <ul data-testid={TEST_IDS.claimsList} className="divide-y rounded-lg border">
+        <ul
+          data-testid={TEST_IDS.claimsList}
+          className="divide-y rounded-lg border"
+          onKeyDown={rovingKeyDown("vertical")}
+        >
           {visible.map((claim) => (
             <ClaimRow key={claim.uniqueName} claim={claim} />
           ))}

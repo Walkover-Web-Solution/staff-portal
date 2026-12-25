@@ -8,11 +8,13 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { TEST_IDS } from "@/constants/test-ids";
-import { messages } from "@/messages";
+import { formatMessage, messages } from "@/messages";
 
 import { authApi } from "../api";
+import { forgetUser } from "../forget-user";
 
-export function LogoutButton() {
+/** `unsent` is how many claims on this device were never uploaded; logging out deletes them. */
+export function LogoutButton({ unsent = 0 }: { unsent?: number }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [pending, startTransition] = useTransition();
@@ -22,16 +24,19 @@ export function LogoutButton() {
       // The BFF clears cookies even if Giddh fails, so we always leave.
       await authApi.logout().catch(() => undefined);
       // The next person on this device must not see these claims.
-      queryClient.clear();
+      await forgetUser(queryClient);
       router.replace(ROUTES.login);
       router.refresh();
     });
 
+  const warning =
+    unsent > 0 ? `${formatMessage(messages.outbox.logoutWarning, { count: unsent })} ` : "";
   return (
     <ConfirmDialog
       title={messages.auth.logoutConfirmTitle}
-      description={messages.auth.logoutConfirmBody}
+      description={warning + messages.auth.logoutConfirmBody}
       confirmLabel={messages.auth.logout}
+      destructive={unsent > 0}
       onConfirm={logout}
       trigger={
         <Button

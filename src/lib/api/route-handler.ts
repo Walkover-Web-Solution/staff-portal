@@ -1,5 +1,6 @@
 import "server-only";
 
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse, type NextRequest } from "next/server";
 import type { ZodType } from "zod";
 
@@ -10,6 +11,7 @@ import type { Session } from "@/lib/auth/session-schema";
 import { APP_ERROR_CODE } from "@/types/api";
 
 import { AppError, appError } from "./errors";
+import { logServerError } from "./log";
 
 export type HandlerContext<P> = {
   request: NextRequest;
@@ -33,7 +35,8 @@ export async function parseJsonBody<T>(request: NextRequest, schema: ZodType<T>)
 }
 
 /** Turns any thrown value into our JSON error. An ended session also clears cookies. */
-export async function errorResponse(error: unknown): Promise<NextResponse> {
+export async function errorResponse(error: unknown, scope = "api"): Promise<NextResponse> {
+  if (!(error instanceof AppError)) logServerError(scope, error);
   const appErr = error instanceof AppError ? error : appError(APP_ERROR_CODE.unknown);
   if (appErr.code === APP_ERROR_CODE.unauthorized) await clearSession();
   return NextResponse.json(appErr.toBody(), { status: appErr.status });
@@ -60,7 +63,9 @@ export function withSession<P = Record<string, never>>(
         timezoneOffset: timezoneOffsetFrom(request),
       });
     } catch (error) {
-      return errorResponse(error);
+      // Next's own signals (such as "this route needs a request") are not our errors.
+      unstable_rethrow(error);
+      return errorResponse(error, `${request.method} ${request.nextUrl.pathname}`);
     }
   };
 }

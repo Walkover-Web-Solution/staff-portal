@@ -7,7 +7,12 @@ import { useEffect } from "react";
 import { LOGIN_REASON, ROUTES } from "@/constants/routes";
 import { SESSION_ENDED_EVENT } from "@/lib/api";
 
-/** When any API call says the session ended, clear cached data and go to sign-in. */
+/**
+ * When any API call says the session ended, go to sign-in. The lists go, from
+ * memory and from the device. A half-written claim and claims waiting to upload
+ * stay for the same person signing in again; someone else signing in removes
+ * them (see OfflineProvider).
+ */
 export function SessionEndedListener() {
   const router = useRouter();
   const queryClient = useQueryClient();

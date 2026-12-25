@@ -10,7 +10,9 @@ import { ClaimsScreen } from "./claims-screen";
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/api", () => ({ apiClient: { get } }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
 
 const claim = (uniqueName: string, status: string) => ({
   uniqueName,
@@ -22,6 +24,8 @@ const claim = (uniqueName: string, status: string) => ({
   accountName: `Account ${uniqueName}`,
   description: "",
   statusMessage: status === "rejected" ? "No receipt" : "",
+  receipts: status === "pending" ? ["file-1"] : [],
+  createdBy: "Asha",
 });
 
 const pages: Record<string, unknown> = {
@@ -41,10 +45,16 @@ function show() {
 
 afterEach(cleanup);
 beforeEach(() => {
+  // Filters and drafts are remembered on the device; every test starts clean.
+  window.localStorage.clear();
+  window.history.replaceState(null, "", "/");
   get.mockReset();
   get.mockImplementation(async (url: string) => {
     if (url.startsWith("/api/auth/session")) {
-      return { company: { uniqueName: "co", name: "Acme", branchCount: 1 } };
+      return {
+        user: { uniqueName: "asha", name: "Asha", email: "asha@example.com" },
+        company: { uniqueName: "co", name: "Acme", branchCount: 1 },
+      };
     }
     return pages[new URL(url, "http://x").searchParams.get("page") ?? ""];
   });
@@ -57,6 +67,19 @@ describe("ClaimsScreen", () => {
     expect(screen.getByTestId(TEST_IDS.currentCompany)).toHaveTextContent("Acme");
     expect(screen.getByText("Reason: No receipt")).toBeInTheDocument();
     expect(screen.queryByTestId(TEST_IDS.switchBranch)).not.toBeInTheDocument();
+    expect(screen.getByText(messages.claims.oneReceipt)).toBeInTheDocument();
+    expect(screen.getAllByTestId(TEST_IDS.claimLink)[0]).toHaveAttribute(
+      "href",
+      "/petty-cash/claim?id=c1",
+    );
+  });
+
+  it("shows spending by status and says when more claims are not loaded yet", async () => {
+    show();
+    const chart = await screen.findByTestId(TEST_IDS.spendingChart);
+    expect(within(chart).getByText("₹2,500.00")).toBeInTheDocument();
+    expect(within(chart).getAllByText("50%")).toHaveLength(2);
+    expect(within(chart).getByText(messages.chart.loadedOnly)).toBeInTheDocument();
   });
 
   it("filters by status and loads more without repeating a claim", async () => {
@@ -71,6 +94,53 @@ describe("ClaimsScreen", () => {
     await user.click(screen.getByTestId(TEST_IDS.claimsFilter("all")));
     expect(screen.getAllByTestId(TEST_IDS.claimRow)).toHaveLength(3);
     expect(screen.queryByTestId(TEST_IDS.claimsLoadMore)).not.toBeInTheDocument();
+  });
+
+  it("keeps the chosen filters in the address and remembers them for next time", async () => {
+    const user = show();
+    await screen.findAllByTestId(TEST_IDS.claimRow);
+    await user.click(screen.getByTestId(TEST_IDS.claimsFilter("rejected")));
+    await user.selectOptions(screen.getByTestId(TEST_IDS.claimsPeriod), "lastMonth");
+    await vi.waitFor(() =>
+      expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
+        period: "lastMonth",
+        status: "rejected",
+      }),
+    );
+
+    // Coming back later with a plain address: the list opens as it was left.
+    cleanup();
+    window.history.replaceState(null, "", "/");
+    show();
+    await screen.findAllByTestId(TEST_IDS.claimRow);
+    expect(screen.getByTestId(TEST_IDS.claimsFilter("rejected"))).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByTestId(TEST_IDS.claimsPeriod)).toHaveValue("lastMonth");
+  });
+
+  it("opens with the filters named in the address, as after a reload", async () => {
+    window.history.replaceState(null, "", "/?status=pending");
+    show();
+    expect(await screen.findAllByTestId(TEST_IDS.claimRow)).toHaveLength(1);
+    expect(screen.getByTestId(TEST_IDS.claimsFilter("pending"))).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("moves between the status choices with the arrow keys", async () => {
+    const user = show();
+    await screen.findAllByTestId(TEST_IDS.claimRow);
+    screen.getByTestId(TEST_IDS.claimsFilter("all")).focus();
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(screen.getByTestId(TEST_IDS.claimsFilter("approved"))).toHaveFocus();
+    await user.keyboard(" ");
+    expect(screen.getByTestId(TEST_IDS.claimsFilter("approved"))).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("shows an error with a way to retry", async () => {

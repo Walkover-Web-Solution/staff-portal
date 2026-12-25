@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-import { API_ROUTES, ROUTES } from "../src/constants/routes";
+import { COOKIE } from "../src/constants/cookies";
+import { API_ROUTES, LOGIN_REASON, ROUTES } from "../src/constants/routes";
 import { TEST_IDS } from "../src/constants/test-ids";
 import { SERVICE_WORKER_URL } from "../src/lib/pwa/config";
 
@@ -45,6 +46,47 @@ test("the BFF refuses calls without a session", async ({ request }) => {
     API_ROUTES.branches,
     API_ROUTES.claims,
     API_ROUTES.financialYears,
+    API_ROUTES.paymentModes,
+    API_ROUTES.accounts,
+    API_ROUTES.receiptImage("any-company", "any-file"),
   ];
   for (const path of paths) expect((await request.get(path)).status(), path).toBe(401);
+  for (const path of [API_ROUTES.claims, API_ROUTES.receipts]) {
+    expect((await request.post(path, { data: {} })).status(), path).toBe(401);
+  }
+});
+
+test("new claim and claim pages need a sign-in", async ({ page }) => {
+  for (const path of [ROUTES.chooseClaimType, ROUTES.newClaim("expense"), ROUTES.claim("abc")]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`${ROUTES.login}$`));
+  }
+});
+
+test("a session cookie that is not valid shows no data and goes to sign-in", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  // Pages are plain shells now (D15): the check that matters is on the data, in the browser.
+  await context.addCookies([{ name: COOKIE.session, value: "not-a-real-session", url: baseURL }]);
+  await page.goto(ROUTES.pettyCash);
+  await expect(page).toHaveURL(new RegExp(`${ROUTES.login}\\?reason=${LOGIN_REASON.expired}$`));
+  await expect(page.getByTestId(TEST_IDS.claimRow)).toHaveCount(0);
+});
+
+test("the theme follows the device, with no flash of the wrong one", async ({ browser }) => {
+  const context = await browser.newContext({ colorScheme: "dark" });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      (window as Window & { darkAtLoad?: boolean }).darkAtLoad =
+        document.documentElement.classList.contains("dark");
+    });
+  });
+  await page.goto(ROUTES.login);
+  expect(await page.evaluate(() => (window as Window & { darkAtLoad?: boolean }).darkAtLoad)).toBe(
+    true,
+  );
+  await context.close();
 });

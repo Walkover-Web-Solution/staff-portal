@@ -1,6 +1,7 @@
 import "server-only";
 
 import { sealData, unsealData } from "iron-session";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 
 import { getServerEnv } from "@/config/env";
@@ -24,6 +25,9 @@ function cookieOptions(maxAgeSeconds: number) {
 export async function readSession(): Promise<Session | null> {
   const sealed = (await cookies()).get(COOKIE.session)?.value;
   if (!sealed) return null;
+  // Unsealing checks the seal's age against the clock. `io()` tells Next this read
+  // belongs to the request, not to a page prepared ahead of time (Cache Components).
+  await io();
   try {
     const data = await unsealData<unknown>(sealed, { password: getServerEnv().SESSION_PASSWORD });
     const parsed = sessionSchema.safeParse(data);

@@ -2,44 +2,54 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
-import { useState } from "react";
 
 import { ErrorState } from "@/components/shared/error-state";
-import { LoadingState } from "@/components/shared/loading-state";
 import { Button } from "@/components/ui/button";
-import { CLAIM_FILTER, type ClaimFilter } from "@/constants/claims";
+import type { ClaimFilter } from "@/constants/claims";
 import { DATE_PRESET } from "@/constants/date-presets";
 import { QUERY_KEYS } from "@/constants/query-keys";
 import { TEST_IDS } from "@/constants/test-ids";
 import { WorkspaceBar } from "@/features/companies/components/workspace-bar";
+import { WorkspaceGate } from "@/features/companies/components/workspace-gate";
 import { useSession } from "@/features/companies/hooks";
+import { useOnlineStatus } from "@/lib/pwa/use-online-status";
 import { messages } from "@/messages";
 
+import { useClaimsFilters } from "../filters";
 import { type ClaimsScope, useClaims, usePeriod } from "../hooks";
 import { ClaimsList } from "./claims-list";
+import { OutboxList } from "./outbox-list";
 import { PeriodFilter } from "./period-filter";
+import { SpendingChart } from "./spending-chart";
 import { StatusFilter } from "./status-filter";
 
 /** Home: the signed-in user's claims in the selected company (P1). */
 export function ClaimsScreen() {
-  const session = useSession();
-  if (session.isError) {
-    return <ErrorState message={session.error.message} onRetry={() => void session.refetch()} />;
-  }
-  const { company, branch } = session.data ?? {};
-  if (!company) return <LoadingState />;
   return (
-    <div className="flex flex-col gap-4">
-      <WorkspaceBar company={company} branch={branch} />
-      <Claims scope={{ company: company.uniqueName, branch: branch?.uniqueName ?? "" }} />
-    </div>
+    <WorkspaceGate>
+      {(scope) => (
+        <div className="flex flex-col gap-4">
+          <CurrentWorkspace />
+          {/* Filters are remembered per company and branch, so each gets its own. */}
+          <Claims key={`${scope.company}/${scope.branch}`} scope={scope} />
+        </div>
+      )}
+    </WorkspaceGate>
   );
+}
+
+function CurrentWorkspace() {
+  const { data: session } = useSession();
+  return session?.company ? (
+    <WorkspaceBar company={session.company} branch={session.branch} />
+  ) : null;
 }
 
 function Claims({ scope }: { scope: ClaimsScope }) {
   const queryClient = useQueryClient();
-  const [filter, setFilter] = useState<ClaimFilter>(CLAIM_FILTER.all);
-  const period = usePeriod(scope.company);
+  const online = useOnlineStatus();
+  const { filters, setPeriod, setCustom, setStatus } = useClaimsFilters(scope);
+  const period = usePeriod(scope.company, filters.period, filters);
   const claims = useClaims(scope, period.range);
 
   const refresh = () => {
@@ -51,26 +61,40 @@ function Claims({ scope }: { scope: ClaimsScope }) {
 
   return (
     <>
+      <OutboxList scope={scope} />
       <PeriodFilter
-        preset={period.preset}
-        onPresetChange={period.setPreset}
-        onCustomChange={period.setCustom}
+        preset={filters.period}
+        custom={filters}
+        onPresetChange={setPeriod}
+        onCustomChange={setCustom}
       />
+      {period.range && claims.data ? (
+        <SpendingChart claims={claims.data} hasMore={claims.hasNextPage} />
+      ) : null}
       <div className="flex items-start justify-between gap-2">
-        <StatusFilter value={filter} onChange={setFilter} />
+        <StatusFilter value={filters.status} onChange={setStatus} />
         <Button
           data-testid={TEST_IDS.claimsRefresh}
           variant="ghost"
           size="icon"
           className="size-touch shrink-0"
           aria-label={messages.claims.refresh}
-          disabled={claims.isFetching}
+          disabled={claims.isFetching || !online}
           onClick={refresh}
         >
           <RefreshCw aria-hidden className={claims.isRefetching ? "animate-spin" : undefined} />
         </Button>
       </div>
-      <ClaimsBody period={period} claims={claims} filter={filter} onRetry={refresh} />
+      {!online && claims.data ? (
+        <p
+          role="status"
+          data-testid={TEST_IDS.savedCopyNotice}
+          className="rounded-lg bg-muted px-4 py-2 text-sm"
+        >
+          {messages.claims.savedCopy}
+        </p>
+      ) : null}
+      <ClaimsBody period={period} claims={claims} filter={filters.status} onRetry={refresh} />
     </>
   );
 }

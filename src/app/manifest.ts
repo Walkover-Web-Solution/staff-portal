@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { getBrandConfig } from "@/config/brand";
+import { CLAIM_TYPE } from "@/constants/claims";
 import { ROUTES } from "@/constants/routes";
 import { formatMessage, messages } from "@/messages";
 
@@ -20,6 +21,11 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "portrait",
     background_color: "#ffffff",
     theme_color: brand.theme.primary,
+    // Long-pressing the installed app's icon offers these.
+    shortcuts: [CLAIM_TYPE.expense, CLAIM_TYPE.income].map((type) => ({
+      name: messages.newClaim.titles[type],
+      url: ROUTES.newClaim(type),
+    })),
     icons: [
       ...ICON_SIZES.map((size) => ({
         src: `/icons/icon-${size}.png`,

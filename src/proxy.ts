@@ -5,7 +5,7 @@ import { PUBLIC_ROUTES, ROUTES } from "@/constants/routes";
 
 /**
  * Optimistic redirect only: is there a session cookie at all?
- * Real validation happens in requireSession() and every BFF route.
+ * Real validation happens in every BFF route (withSession); pages hold no data (D15).
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

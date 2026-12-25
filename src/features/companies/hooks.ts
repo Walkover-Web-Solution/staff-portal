@@ -11,11 +11,17 @@ import type { PublicSession } from "@/lib/auth/session-schema";
 import { companiesApi } from "./api";
 import { needsBranch } from "./schema";
 
-/** Who is signed in, and the selected company and branch. */
-export function useSession() {
+/**
+ * Who is signed in, and the selected company and branch.
+ * `enabled: false` reads what is already known without asking the server. The
+ * header uses it: a request started from the header could finish before the
+ * page below it has hydrated, and the page would then not match its server HTML.
+ */
+export function useSession({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: QUERY_KEYS.session,
     queryFn: ({ signal }) => companiesApi.session(signal),
+    enabled,
   });
 }
 

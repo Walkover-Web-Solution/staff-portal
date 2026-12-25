@@ -8,10 +8,27 @@ export const ROUTES = {
   companies: "/companies",
   branches: "/branches",
   pettyCash: "/petty-cash",
+  chooseClaimType: "/petty-cash/new",
   newClaim: (type: ClaimType) => `/petty-cash/new/${type}`,
-  claim: (claimId: string) => `/petty-cash/${encodeURIComponent(claimId)}`,
+  /** One fixed page for every claim, so it also opens offline. The claim is named in the query. */
+  claimDetails: "/petty-cash/claim",
+  claim: (claimId: string) => `/petty-cash/claim?id=${encodeURIComponent(claimId)}`,
   offline: "/offline",
 } as const;
+
+/** Pages kept on the device after sign-in, so they open without a connection. */
+export const OFFLINE_PAGES: readonly string[] = [
+  ROUTES.companies,
+  ROUTES.branches,
+  ROUTES.pettyCash,
+  ROUTES.chooseClaimType,
+  ROUTES.newClaim("expense"),
+  ROUTES.newClaim("income"),
+  ROUTES.claimDetails,
+];
+
+/** Where receipt photos are served from (see API_ROUTES.receiptImage). */
+export const RECEIPT_IMAGE_PATH = /^\/api\/companies\/[^/]+\/images\//;
 
 /** Why the sign-in page was opened; shown as a one-line notice. */
 export const LOGIN_REASON = { expired: "expired" } as const;
@@ -32,4 +49,10 @@ export const API_ROUTES = {
   selectedBranch: "/api/branches/selected",
   claims: "/api/claims",
   financialYears: "/api/financial-years",
+  paymentModes: "/api/payment-modes",
+  accounts: "/api/accounts",
+  receipts: "/api/receipts",
+  /** Receipt images are served by us with the session, never straight from Giddh (D5). */
+  receiptImage: (company: string, file: string) =>
+    `/api/companies/${encodeURIComponent(company)}/images/${encodeURIComponent(file)}`,
 } as const;

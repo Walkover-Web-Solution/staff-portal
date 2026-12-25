@@ -17,7 +17,11 @@ export const GIDDH_API = {
   paymentModes: (company: string) => `/company/${e(company)}/brief-accounts`,
   accountSearch: (company: string) => `/company/${e(company)}/v3/account-search`,
   uploadReceipt: (company: string) => `/company/${e(company)}/ledger/upload`,
+  /** Public by URL (Q18), so the app reads receipts with `uploadedFile` instead. */
   receiptImage: (company: string, file: string) => `/company/${e(company)}/image/${e(file)}`,
+  /** A stored file as base64, with the session (Giddh API docs, Ledger › Get Uploaded File). */
+  uploadedFile: (company: string, file: string) =>
+    `/company/${e(company)}/ledger/upload/${e(file)}`,
   claims: (company: string) => `/company/${e(company)}/pettycash-manager/client-report`,
   createClaim: (company: string) => `/company/${e(company)}/pettycash-manager/generate`,
   claim: (company: string, claim: string) =>
