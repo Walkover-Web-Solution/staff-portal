@@ -4,6 +4,7 @@ export const HTTP_HEADER = {
   timezoneOffset: "x-timezone-offset",
   giddhSession: "Session-Id",
   giddhAccessToken: "Access-Token",
+  authorization: "Authorization",
   retryAfter: "retry-after",
 } as const;
 

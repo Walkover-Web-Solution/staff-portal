@@ -17,6 +17,14 @@ test("sign-in offers email and mobile OTP", async ({ page }) => {
   await expect(page.getByTestId(TEST_IDS.otpLoginButton)).toBeVisible();
 });
 
+test("sign-in offers Google when a client id is set", async ({ page }) => {
+  // The button needs GOOGLE_CLIENT_ID on the server; CI sets a placeholder.
+  test.skip(!test.info().config.metadata.googleSignIn, "GOOGLE_CLIENT_ID is not set");
+  await page.goto(ROUTES.login);
+  await expect(page.getByTestId(TEST_IDS.googleLoginButton)).toBeVisible();
+  await expect(page.getByTestId(TEST_IDS.otpLoginButton)).toBeVisible();
+});
+
 test("the code page needs a sign-in in progress", async ({ page }) => {
   await page.goto(ROUTES.verifyOtp);
   await expect(page).toHaveURL(new RegExp(`${ROUTES.login}$`));
@@ -25,6 +33,7 @@ test("the code page needs a sign-in in progress", async ({ page }) => {
 test("the BFF rejects a sign-in without a widget token", async ({ request }) => {
   const response = await request.post("/api/auth/otp-login", { data: {} });
   expect(response.status()).toBe(400);
+  expect((await request.post(API_ROUTES.googleLogin, { data: {} })).status()).toBe(400);
   expect(
     (await request.post("/api/auth/verify-otp", { data: { oneTimePassword: "1234" } })).status(),
   ).toBe(401);

@@ -202,4 +202,18 @@ Found while writing the doc set on 2026-12-25. The entries above are left as wri
 - **D17, "a control that only the arrow keys reach".** Today that is only the theme choices. List rows stay Tab stops and also take arrow keys.
 - **"Checked" lines of D13, D15 and D17.** The browser runs against a stand-in Giddh server were run from scratch files that are not in the repo. What the repo itself tests is in [19-testing.md](19-testing.md).
 
+## D19. Google sign-in, with the last account remembered (2026-12-25)
+
+- **Asked for:** "support Google login, same as the materiallion login page": a "Continue with Google" button, the account that signed in last shown as one button, and "Use another account".
+- **Choice.** Google's own script opens its window and gives the page an access token for `email profile`, as materiallion and the Giddh panel do. Our route sends that token to Giddh at `GET /v2/signup-with-google` in the `Access-Token` header, the call the Giddh panel and the mobile app make (D-1 in discovery section 10). Giddh answers like any sign-in: a session, or its two-factor step. The OTP widget stays; the page offers both.
+- **Different from materiallion, on purpose.**
+  - Materiallion sends the token to its own admin sign-in API. This app signs in a Giddh user, so it calls the Giddh user endpoint.
+  - Materiallion's page reads the Google profile itself, with the token in the address, and keeps the token in storage for a moment. Here the server reads the profile with the token in a header, and the token is never stored (rules 4 and 5).
+  - "Use another account" asks Google for its account list. In materiallion it sends the old account as a hint again.
+- **The last account stays after log-out.** Name, email and photo address are kept on the device under a `device:` key so the next visit starts with one press. This is the one piece of personal data that log-out does not remove. Signing in with another Google account replaces it. On a shared device the next person sees that name and email on the sign-in page; there is no "forget this account" control yet.
+- **No client id, no button.** A white-label tenant without Google sign-in simply does not get the button (D6).
+- **Not decided here.** Which Google client id the live site uses, and whether Giddh accepts a token from any client id. Both are open in [current-infrastructure/google-sign-in.md](current-infrastructure/google-sign-in.md).
+
+**Checked:** unit tests for the pop-up helper, the profile reader, the route and the button; a browser run against a stand-in Giddh server with a stand-in for Google's script, on phone and desktop sizes, light and dark. Not checked: a real Google sign-in against the Giddh test API.
+
 <!-- verify:ignore-end -->

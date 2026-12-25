@@ -7,9 +7,8 @@ import { DEFAULT_REGION } from "@/constants/regions";
 import { giddhRequest } from "@/lib/api/giddh-client";
 import { appError } from "@/lib/api/errors";
 import { errorResponse, timezoneOffsetFrom } from "@/lib/api/route-handler";
-import { type OtpLoginResult, parseLoginBody, sessionFromLogin } from "@/lib/auth/login-response";
-import { clearPendingTwoFactor, writePendingTwoFactor } from "@/lib/auth/pending-two-factor";
-import { writeSession } from "@/lib/auth/session";
+import { finishLogin } from "@/lib/auth/finish-login";
+import { type OtpLoginResult, parseLoginBody } from "@/lib/auth/login-response";
 import { APP_ERROR_CODE } from "@/types/api";
 
 const requestSchema = z.object({ accessToken: z.string().trim().min(1) });
@@ -33,18 +32,8 @@ export async function POST(request: NextRequest): Promise<Response> {
       region,
       timezoneOffset: timezoneOffsetFrom(request),
     });
-    const login = parseLoginBody(body);
-    if (login.kind === "twoFactor") {
-      await writePendingTwoFactor({
-        mobileNumber: login.body.contactNumber,
-        countryCode: login.body.countryCode,
-        region,
-      });
-      return NextResponse.json({ next: "verify" } satisfies OtpLoginResult);
-    }
-    await clearPendingTwoFactor();
-    await writeSession(sessionFromLogin(login.body));
-    return NextResponse.json({ next: "home" } satisfies OtpLoginResult);
+    const result = await finishLogin(parseLoginBody(body), region);
+    return NextResponse.json(result satisfies OtpLoginResult);
   } catch (error) {
     return errorResponse(error);
   }

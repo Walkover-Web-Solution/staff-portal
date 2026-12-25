@@ -44,4 +44,6 @@ export const APP_CONFIG = {
   apiDateFormat: "DD-MM-YYYY",
   apiLanguage: "en",
   otp: { minLength: 4, maxLength: 6 },
+  /** Give Google this long to return the account's name and photo; sign-in goes on without them. */
+  googleProfileTimeoutMs: 4000,
 } as const;
