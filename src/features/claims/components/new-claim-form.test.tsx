@@ -79,6 +79,33 @@ describe("NewClaimScreen", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it("gives every field you type in a placeholder", async () => {
+    const user = show();
+    await screen.findByTestId(TEST_IDS.claimSave);
+    await addAccounts(user, "Travel");
+    await user.click(screen.getByTestId(TEST_IDS.claimAddAccounts));
+    await screen.findByTestId(TEST_IDS.accountPicker);
+
+    // Dates, files and tick boxes have no placeholder in a browser.
+    const noPlaceholder = ["date", "file", "checkbox", "radio", "hidden"];
+    const typed = [
+      ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea"),
+    ].filter((field) => !noPlaceholder.includes(field.type));
+    expect(typed.map((field) => field.placeholder)).toEqual(
+      expect.arrayContaining([
+        text.descriptionHint,
+        text.amountPlaceholder,
+        messages.accountPicker.searchPlaceholder,
+      ]),
+    );
+    for (const field of typed) {
+      expect(field.placeholder, field.getAttribute("data-testid") ?? field.type).not.toBe("");
+    }
+    // A choice starts on a line that says what to do.
+    const firstChoice = screen.getByTestId(TEST_IDS.claimPaymentMode).querySelector("option");
+    expect(firstChoice).toHaveTextContent(text.paymentModePlaceholder);
+  });
+
   it("searches accounts, totals the amounts and saves the claim", async () => {
     const user = show();
     await screen.findByTestId(TEST_IDS.claimSave);

@@ -225,6 +225,10 @@ Rules:
 - **One main action per screen**, and every screen starts with
   `src/components/shared/page-header.tsx:PageHeader`: a title, a one-line hint, and the
   main action, which becomes a bar at the bottom on a phone.
+- **Every field you type in has a placeholder**, from `src/messages/en.ts`: an example
+  or a short hint, such as the `0.00` of an amount. A choice list starts with a line that
+  says what to do. A date field keeps the browser's own hint. A placeholder never
+  replaces the label; every field keeps its label too.
 - **Every control has a `data-testid`** from `src/constants/test-ids.ts:TEST_IDS`.
 - **Every change has a test.** Logic gets a Vitest test beside the file; a screen gets a
   component test; a flow that touches sign-in, routing, the address, the manifest, the service worker or keyboard handling gets a check in `e2e/smoke.spec.ts`. See [19-testing.md](19-testing.md).
@@ -246,6 +250,7 @@ Run `npm run check` and `npm run build`. Then answer each line with yes.
 - [ ] No `fetch` in a page or component, no `process.env` outside `src/config/env.ts`,
       no token outside the cookie.
 - [ ] All text is in `src/messages/en.ts`; routes, keys and numbers are constants.
+- [ ] Every field has a label and a placeholder.
 - [ ] Every new control has a test id; new logic has a test.
 - [ ] No Giddh endpoint, field or rule was guessed.
 - [ ] The docs that own what you changed are updated, and a decision is recorded if you

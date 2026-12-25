@@ -63,12 +63,13 @@ export function VerifyOtpForm() {
           data-testid={TEST_IDS.otpInput}
           inputMode="numeric"
           autoComplete="one-time-code"
+          placeholder={messages.auth.otpPlaceholder}
           maxLength={maxLength}
           value={otp}
           onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "otp-error" : undefined}
-          className="min-h-touch text-lg tracking-widest"
+          className="min-h-touch text-lg tracking-widest placeholder:text-base placeholder:tracking-normal"
           autoFocus
         />
         {error ? (
