@@ -1,0 +1,63 @@
+{
+  "skill": "ai-docs",
+  "created": "2026-12-25",
+  "last_run": {
+    "mode": "init",
+    "commit": "adac69e",
+    "date": "2026-12-25"
+  },
+  "entry_point": "AGENTS.md",
+  "docs": {
+    "AGENTS.md": "AGENTS.md",
+    "docs/00-project-overview.md": "docs/00-project-overview.md",
+    "docs/01-product-vision.md": "docs/01-product-vision.md",
+    "docs/04-user-journeys.md": "docs/04-user-journeys.md",
+    "docs/05-navigation.md": "docs/05-navigation.md",
+    "docs/06-tech-stack.md": "docs/06-tech-stack.md",
+    "docs/08-folder-structure.md": "docs/08-folder-structure.md",
+    "docs/09-coding-guidelines.md": "docs/09-coding-guidelines.md",
+    "docs/10-design-system.md": "docs/10-design-system.md",
+    "docs/11-state-management.md": "docs/11-state-management.md",
+    "docs/12-api-guidelines.md": "docs/12-api-guidelines.md",
+    "docs/13-security.md": "docs/13-security.md",
+    "docs/15-environment-setup.md": "docs/15-environment-setup.md",
+    "docs/18-error-handling.md": "docs/18-error-handling.md",
+    "docs/19-testing.md": "docs/19-testing.md",
+    "docs/20-deployment.md": "docs/20-deployment.md",
+    "docs/22-definition-of-done.md": "docs/22-definition-of-done.md",
+    "docs/23-git-workflow.md": "docs/23-git-workflow.md",
+    "docs/AGENTS.md": "docs/AGENTS.md",
+    "docs/ARCHITECTURE.md": "docs/ARCHITECTURE.md (+ docs/07-system-architecture.md)",
+    "docs/README.md": "docs-README.md",
+    "docs/current-infrastructure/giddh-api.md": "docs/current-infrastructure/_TEMPLATE.md",
+    "docs/current-infrastructure/msg91-otp.md": "docs/current-infrastructure/_TEMPLATE.md",
+    "docs/decisions.md": "existing file, kept",
+    "docs/discovery.md": "existing file, kept"
+  },
+  "outcomes": {
+    "VISION": "docs/01-product-vision.md",
+    "ARCHITECTURE": "docs/ARCHITECTURE.md",
+    "FLOWS": "docs/04-user-journeys.md",
+    "DESIGN": "docs/10-design-system.md",
+    "CONTRACTS": "docs/12-api-guidelines.md",
+    "DEVELOPMENT": "docs/15-environment-setup.md",
+    "DECISIONS": "docs/decisions.md",
+    "OPEN_QUESTIONS": "docs/discovery.md"
+  },
+  "skipped_templates": {
+    "docs/02-business-goals.md": "human-owned, no source",
+    "docs/03-user-personas.md": "human-owned, no source",
+    "docs/21-roadmap.md": "human-owned, no source",
+    "docs/07-system-architecture.md": "merged into docs/ARCHITECTURE.md (small repo)",
+    "docs/14-performance.md": "no budgets set; caching is in ARCHITECTURE and 11",
+    "docs/16-analytics.md": "no analytics in the app",
+    "docs/17-notifications.md": "only toasts, covered in 10 and 18",
+    "docs/24-feature-flags.md": "no flags in the app",
+    "docs/modules/": "about 8,500 lines: ARCHITECTURE holds the module table",
+    "docs/ui/": "shared components are a table in 10",
+    "docs/api/": "all routes are one table in 12; Zod schemas are the contract",
+    "docs/database/": "no database; client stores are in 11",
+    "VISION.md, FLOWS.md, DESIGN.md, CONTRACTS.md, DEVELOPMENT.md, DECISIONS.md, OPEN_QUESTIONS.md": "served by the numbered docs and the two existing files named in outcomes"
+  },
+  "superseded": []
+}
