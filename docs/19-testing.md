@@ -24,7 +24,7 @@ Two kinds of automated test exist. Neither talks to Giddh or signs a person in.
 | Component   | `src/**/*.test.tsx` | `ClaimsScreen`, `NewClaimScreen`, `SelectionList` and `PageHeader`, rendered in jsdom with the browser API client replaced by a mock                                                                                                                                                                                                                              |
 | Smoke (e2e) | `e2e/smoke.spec.ts` | A real production build in Chromium, signed out: redirects to sign-in, the sign-in button, `/api` routes answering 400 or 401 without a session, the manifest and `/sw.js`, a bad session cookie, the theme with no flash, the Tab loop                                                                                                                           |
 
-25 test files under `src/` and 11 smoke tests, each smoke test run on two Playwright projects.
+26 test files under `src/` and 11 smoke tests, each smoke test run on two Playwright projects.
 
 ### What is NOT covered
 
