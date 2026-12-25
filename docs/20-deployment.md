@@ -94,8 +94,7 @@ CI never calls Giddh. What the tests do and do not cover is in [19-testing.md](1
 
 **The deploy key.** The workflow reads the secret `EMBARKO_DEPLOY_TOKEN`. It is an Embarko key whose owner can edit the app `staff-portal`. Keep it as a secret of the environment `live` (GitHub → Settings → Environments → `live`), and set that environment's deployment branches to `main` only: then no workflow on another branch can read it. A repository-wide secret of the same name also works, but every branch's workflows can read it. Without the secret the Deploy run fails with "EMBARKO_DEPLOY_TOKEN is not set" and nothing is uploaded. Rules for the key: [13-security.md](13-security.md).
 
-> [!TODO]
-> Not set up when this was written (2026-12-25): the secret, and the `main`-only limit on the environment `live`. Both are GitHub settings and need the maintainer.
+Set up on 2026-12-25 (read back from GitHub's API, names only): the environment `live` exists, its deployment branches are limited to `main`, and `EMBARKO_DEPLOY_TOKEN` is a secret of that environment. There is no repository-wide secret.
 
 **To ask for a yes before each deploy** without giving up the automation: on GitHub, Settings → Environments → `live` → Required reviewers. The Deploy run then waits for a reviewer's approval. Not turned on (2026-12-25).
 
