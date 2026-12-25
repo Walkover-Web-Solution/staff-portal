@@ -159,3 +159,15 @@ Asked for by the product owner on 2026-12-25. None of this changes a Giddh API c
 - **What happened.** PR #7 (browser calls Giddh directly) was merged into `main` on 2026-12-21. Sign-in then failed on `staff.giddh.com`: Giddh looks up the white-label tenant from the request's `Origin` and answered "White label with domain … not found" for our domain. On 2026-12-22 the live site was rolled back to the version before PR #7, and everything since (D12 to D15) was built on that version.
 - **Choice.** The pull request that brings D12 to D15 into `main` keeps the server-side calls and leaves out PR #7's code. Nothing is lost: the direct-call work is commit `776e123` in the history.
 - **When to come back to it.** Once the Giddh backend registers `staff.giddh.com` (and any other domain we serve) as an allowed origin. Offline use (D15) keeps working either way, because it stores what the browser has loaded, not how it was loaded.
+
+## D17. Tab stays inside the app (2026-12-25)
+
+Asked for by the product owner on 2026-12-25: after the last button, Tab went to the browser's own buttons.
+
+- **Choice.** Tab on the last control goes to the first one, and Shift+Tab on the first goes to the last. While a dialog is open (menu, log-out question, camera, install steps) the loop is that dialog; the page behind cannot be reached until it closes. One listener does this for every screen (`src/lib/keyboard/focus-loop.ts`), so no screen has to set it up.
+- **What counts as a control.** What a person can see and use: not disabled, not hidden, not on a page that Next keeps mounted but hidden, and not a control that only the arrow keys reach (D15).
+- **Dialogs.** Radix dialogs already keep the focus inside. The listener steps back when a dialog has handled the key, and covers the case where focus ends up behind the dialog.
+- **Not a keyboard trap (WCAG 2.1.2).** The browser's own shortcuts for its address bar and toolbar still work, and Esc closes every dialog.
+- **Not covered.** Fields drawn by another company's script inside a frame, such as the MSG91 sign-in window: keys pressed inside a frame do not reach our page.
+
+**Checked:** 17 unit tests, a smoke test on the sign-in page, and a browser run over the claims list, the menu, the log-out question, the camera and the new-claim form, on phone and desktop sizes.

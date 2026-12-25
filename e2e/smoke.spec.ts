@@ -90,3 +90,21 @@ test("the theme follows the device, with no flash of the wrong one", async ({ br
   );
   await context.close();
 });
+
+test("Tab goes round inside the app instead of leaving for the browser's buttons", async ({
+  page,
+}) => {
+  await page.goto(ROUTES.login);
+  await expect(page.getByTestId(TEST_IDS.otpLoginButton)).toBeVisible();
+  const skipLink = page.getByTestId(TEST_IDS.skipLink);
+  // Retried until the page has hydrated and the loop is listening.
+  await expect(async () => {
+    await skipLink.focus();
+    await page.keyboard.press("Shift+Tab");
+    const landedOn = await page.evaluate(() => document.activeElement?.tagName);
+    expect(landedOn).not.toBe("BODY");
+    await expect(skipLink).not.toBeFocused({ timeout: 500 });
+    await page.keyboard.press("Tab");
+    await expect(skipLink).toBeFocused({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+});

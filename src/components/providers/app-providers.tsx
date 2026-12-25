@@ -9,6 +9,7 @@ import { ThemeSync } from "@/features/preferences/components/theme-sync";
 import { useTheme } from "@/features/preferences/theme";
 import { createQueryClient } from "@/lib/api/query-client";
 
+import { FocusLoop } from "./focus-loop";
 import { OfflineProvider } from "./offline-provider";
 import { PwaProvider } from "./pwa-provider";
 import { SessionEndedListener } from "./session-ended-listener";
@@ -32,6 +33,7 @@ export function AppProviders({ children, pwaDisabled, themeColor }: AppProviders
         {children}
         <OfflineProvider />
         <SessionEndedListener />
+        <FocusLoop />
         <Toaster position="top-center" richColors closeButton theme={isDark ? "dark" : "light"} />
       </PwaProvider>
     </QueryClientProvider>
