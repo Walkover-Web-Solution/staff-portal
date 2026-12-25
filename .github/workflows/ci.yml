@@ -50,6 +50,7 @@ jobs:
           # Placeholders: the smoke tests only check the sign-in button renders (D11).
           export MSG91_OTP_WIDGET_ID="ci-placeholder-widget"
           export MSG91_OTP_TOKEN_AUTH="ci-placeholder-token"
+          export GOOGLE_CLIENT_ID="ci-placeholder.apps.googleusercontent.com"
           npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()

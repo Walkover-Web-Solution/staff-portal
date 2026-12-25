@@ -10,7 +10,7 @@ A web and PWA app where staff submit accounting entries for approval. V1 brings 
 
 1. Use Node 24 or newer.
 2. Run `npm install`.
-3. Copy `.env.example` to `.env.local` and set `SESSION_PASSWORD` to 32 or more random characters (`openssl rand -base64 32`). Sign-in also needs `MSG91_OTP_WIDGET_ID` and `MSG91_OTP_TOKEN_AUTH`; without them the page says sign-in is not set up. All variables: [docs/15-environment-setup.md](docs/15-environment-setup.md).
+3. Copy `.env.example` to `.env.local` and set `SESSION_PASSWORD` to 32 or more random characters (`openssl rand -base64 32`). Sign-in also needs `MSG91_OTP_WIDGET_ID` and `MSG91_OTP_TOKEN_AUTH`; without them the page says sign-in is not set up. All variables: [docs/15-environment-setup.md](docs/15-environment-setup.md). `GOOGLE_CLIENT_ID` is optional: with it the sign-in page also shows "Continue with Google".
 4. Run `npm run dev` and open http://localhost:3000.
 
 The app talks only to the Giddh **test** API (`GIDDH_API_URL`, decision D1).

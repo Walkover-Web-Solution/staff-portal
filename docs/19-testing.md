@@ -24,23 +24,23 @@ Two kinds of automated test exist. Neither talks to Giddh or signs a person in.
 | Component   | `src/**/*.test.tsx` | `ClaimsScreen`, `NewClaimScreen`, `SelectionList` and `PageHeader`, rendered in jsdom with the browser API client replaced by a mock                                                                                                                                                                                                                              |
 | Smoke (e2e) | `e2e/smoke.spec.ts` | A real production build in Chromium, signed out: redirects to sign-in, the sign-in button, `/api` routes answering 400 or 401 without a session, the manifest and `/sw.js`, a bad session cookie, the theme with no flash, the Tab loop                                                                                                                           |
 
-20 test files under `src/` and 10 smoke tests, each smoke test run on two Playwright projects.
+25 test files under `src/` and 11 smoke tests, each smoke test run on two Playwright projects.
 
 ### What is NOT covered
 
 State this to the user when a change touches one of these; a green CI says nothing about them.
 
-| Gap                                                    | Detail                                                                                                                                                                                                                   |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The real Giddh API                                     | No test calls it. `src/lib/api/giddh-client.test.ts` replaces `fetch`; CI's own comment says it never talks to Giddh. A change in Giddh's answers is found only by hand ([discovery.md](discovery.md) sections 8 and 11) |
-| Signed-in journeys in a real browser                   | No smoke test signs in. Sign-in needs the MSG91 widget and a real OTP; CI gives it placeholder ids. Claims list, new claim, receipts, offline save and sync are tested only in jsdom with a mocked `apiClient`           |
-| The `/api` route handlers                              | No test file under `src/app/`. Only their "no session" answers are smoke-tested                                                                                                                                          |
-| Session sealing and renewal                            | `src/lib/auth/session.ts` and `src/lib/auth/renew-session.ts` have no tests ([D3](decisions.md))                                                                                                                         |
-| Service worker behaviour                               | Only "it is served as JavaScript" is tested. Caching rules in `src/app/sw.ts`, the offline page and the update prompt are not                                                                                            |
-| Real IndexedDB                                         | Every test swaps `src/lib/storage/idb.ts` for an in-memory stand-in                                                                                                                                                      |
-| The browser runs named in [decisions.md](decisions.md) | D13 and D15 mention 40- and 53-step runs against a "stand-in Giddh server". Neither the script nor that server is in the repository                                                                                      |
-| Coverage numbers                                       | No coverage setting or threshold in `vitest.config.mts`                                                                                                                                                                  |
-| Accessibility scans, Lighthouse, a real iPhone         | None automated; D15 lists them as not checked                                                                                                                                                                            |
+| Gap                                                    | Detail                                                                                                                                                                                                                                     |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The real Giddh API                                     | No test calls it. `src/lib/api/giddh-client.test.ts` replaces `fetch`; CI's own comment says it never talks to Giddh. A change in Giddh's answers is found only by hand ([discovery.md](discovery.md) sections 8 and 11)                   |
+| Signed-in journeys in a real browser                   | No smoke test signs in. Sign-in needs the MSG91 widget and a real OTP, or a real Google account; CI gives both placeholder ids. Claims list, new claim, receipts, offline save and sync are tested only in jsdom with a mocked `apiClient` |
+| The `/api` route handlers                              | One has a unit test: `src/app/api/auth/google-login/route.test.ts`, with Giddh and the cookies mocked. For the others only their "no session" answers are smoke-tested                                                                     |
+| Session sealing and renewal                            | `src/lib/auth/session.ts` and `src/lib/auth/renew-session.ts` have no tests ([D3](decisions.md))                                                                                                                                           |
+| Service worker behaviour                               | Only "it is served as JavaScript" is tested. Caching rules in `src/app/sw.ts`, the offline page and the update prompt are not                                                                                                              |
+| Real IndexedDB                                         | Every test swaps `src/lib/storage/idb.ts` for an in-memory stand-in                                                                                                                                                                        |
+| The browser runs named in [decisions.md](decisions.md) | D13 and D15 mention 40- and 53-step runs against a "stand-in Giddh server". Neither the script nor that server is in the repository                                                                                                        |
+| Coverage numbers                                       | No coverage setting or threshold in `vitest.config.mts`                                                                                                                                                                                    |
+| Accessibility scans, Lighthouse, a real iPhone         | None automated; D15 lists them as not checked                                                                                                                                                                                              |
 
 > [!TODO]
 > Not determinable from the repository: whether the stand-in Giddh server and the multi-step browser runs are meant to be added to the repo. Looked in `e2e/`, `scripts/` and `src/test/`. Needs the maintainer.
@@ -89,7 +89,7 @@ npx playwright test --project=desktop-chrome         # one project
 npm run check                                        # typecheck + lint + format check + unit tests
 ```
 
-The smoke tests need `SESSION_PASSWORD` and both MSG91 variables set (for example in `.env.local`), or the sign-in button test fails. Names are in [15-environment-setup.md](15-environment-setup.md).
+The smoke tests need `SESSION_PASSWORD` and both MSG91 variables set (for example in `.env.local`), or the sign-in button test fails. The Google button test runs only when `GOOGLE_CLIENT_ID` is set in the shell that starts Playwright, as CI does; otherwise it is skipped. Names are in [15-environment-setup.md](15-environment-setup.md).
 
 CI runs `npm run check` and a build in its first job, then `npm run test:e2e` in its second, on every pull request and every push to `main`. The jobs are described in [20-deployment.md](20-deployment.md).
 

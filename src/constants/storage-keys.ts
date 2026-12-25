@@ -15,6 +15,11 @@ export const USER_KEY_PREFIX = "user:";
 export const STORAGE_KEYS = {
   theme: "device:theme",
   installDismissed: "device:install-dismissed",
+  /**
+   * Name, email and photo of the Google account last used to sign in, shown on the
+   * sign-in page. Kept after log-out on purpose (D19). Never a token.
+   */
+  lastGoogleAccount: "device:last-google-account",
   /** Who the `user` keys belong to. */
   owner: "user:owner",
   /** Period and status last used on the claims list. */

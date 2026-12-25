@@ -31,6 +31,7 @@
     "docs/README.md": "docs-README.md",
     "docs/current-infrastructure/giddh-api.md": "docs/current-infrastructure/_TEMPLATE.md",
     "docs/current-infrastructure/msg91-otp.md": "docs/current-infrastructure/_TEMPLATE.md",
+    "docs/current-infrastructure/google-sign-in.md": "docs/current-infrastructure/_TEMPLATE.md",
     "docs/decisions.md": "existing file, kept",
     "docs/discovery.md": "existing file, kept"
   },

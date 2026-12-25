@@ -31,7 +31,7 @@ private data ([D15](decisions.md)). Everything below follows from that.
 
 Rules:
 
-- Every route that returns or changes data is wrapped in `withSession`. The four routes that are not (`otp-login`, `verify-otp`, `resend-otp`, `logout`) are listed in [12-api-guidelines.md](12-api-guidelines.md).
+- Every route that returns or changes data is wrapped in `withSession`. The five routes that are not (`otp-login`, `google-login`, `verify-otp`, `resend-otp`, `logout`) are listed in [12-api-guidelines.md](12-api-guidelines.md).
 - Never add a session check or a redirect to a `page.tsx` or `layout.tsx`. Why: a server redirect was remembered by Next's router and broke the first click, and a shell with no data can be kept offline ([D15](decisions.md)).
 - The app has no roles of its own. Giddh decides which claims a user gets; the app shows them as returned ([discovery.md](discovery.md) section 4).
 - A cookie that is not valid gets a page with no data, then the sign-in screen. The smoke tests in `e2e/smoke.spec.ts` cover this and the 401 from every session route.
@@ -56,12 +56,13 @@ Rules:
 
 Names only. Values and setup are in [15-environment-setup.md](15-environment-setup.md).
 
-| Env var                                       | Secret?                                                      | Reaches the browser?                                         |
-| --------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| `SESSION_PASSWORD`                            | Yes. It seals both cookies.                                  | Never                                                        |
-| `GIDDH_API_URL`, `GIDDH_API_URL_UK`           | No                                                           | Never (the API host stays on the server, [D5](decisions.md)) |
-| `MSG91_OTP_WIDGET_ID`, `MSG91_OTP_TOKEN_AUTH` | No. The widget needs both in the page ([D11](decisions.md)). | Yes, by design                                               |
-| `GOOGLE_CLIENT_ID`, `MSG91_CHAT_WIDGET_ID`    | No                                                           | Not used by any code yet                                     |
+| Env var                                       | Secret?                                                              | Reaches the browser?                                         |
+| --------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `SESSION_PASSWORD`                            | Yes. It seals both cookies.                                          | Never                                                        |
+| `GIDDH_API_URL`, `GIDDH_API_URL_UK`           | No                                                                   | Never (the API host stays on the server, [D5](decisions.md)) |
+| `MSG91_OTP_WIDGET_ID`, `MSG91_OTP_TOKEN_AUTH` | No. The widget needs both in the page ([D11](decisions.md)).         | Yes, by design                                               |
+| `GOOGLE_CLIENT_ID`                            | No. Google's script needs it in the page. There is no client secret. | Yes, by design                                               |
+| `MSG91_CHAT_WIDGET_ID`                        | No                                                                   | Not used by any code yet                                     |
 
 - `process.env` is read only in `src/config/env.ts`, which starts with `import "server-only"`. ESLint blocks it elsewhere ([D8](decisions.md)).
 - The project defines no `NEXT_PUBLIC_` variable. Do not add one for a secret. <!-- verify:ignore -->
@@ -79,18 +80,20 @@ Names only. Values and setup are in [15-environment-setup.md](15-environment-set
 
 Tokens are never stored on the device. Full detail is in [11-state-management.md](11-state-management.md).
 
-| What                                                                                                          | Where                                                                                          | Removed                                                                                  |
-| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Session id                                                                                                    | Sealed `httpOnly` cookie only                                                                  | Log-out, expiry, any 401                                                                 |
-| Lists the app loaded (session summary, companies, branches, financial years, claims, payment modes, accounts) | IndexedDB store `OFFLINE_DB.cache`, written by `src/lib/api/persist-queries.ts:persistQueries` | Log-out; another person signing in; session ended. Ignored after 7 days.                 |
-| Claims waiting to upload, with their photos                                                                   | IndexedDB store `OFFLINE_DB.outbox`                                                            | Log-out; another person signing in. **Kept** when the session ends, for the same person. |
-| Draft claim, last filters, last mode of payment                                                               | `localStorage` keys starting `sp:user:`, only through `src/lib/storage/local-store.ts`         | Log-out; another person signing in                                                       |
-| Receipt photos that were opened                                                                               | Service worker cache `SW_CACHE.receipts` (60 at most)                                          | Log-out; another person signing in. **Not** removed when the session only expires.       |
-| Page shells                                                                                                   | Service worker cache `SW_CACHE.pages`                                                          | Not removed. They hold no private data.                                                  |
-| Theme (an "install dismissed" key is reserved, unused)                                                        | `localStorage` keys starting `sp:device:`                                                      | Kept. They describe the device.                                                          |
+| What                                                                                                          | Where                                                                                          | Removed                                                                                        |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Session id                                                                                                    | Sealed `httpOnly` cookie only                                                                  | Log-out, expiry, any 401                                                                       |
+| Lists the app loaded (session summary, companies, branches, financial years, claims, payment modes, accounts) | IndexedDB store `OFFLINE_DB.cache`, written by `src/lib/api/persist-queries.ts:persistQueries` | Log-out; another person signing in; session ended. Ignored after 7 days.                       |
+| Claims waiting to upload, with their photos                                                                   | IndexedDB store `OFFLINE_DB.outbox`                                                            | Log-out; another person signing in. **Kept** when the session ends, for the same person.       |
+| Draft claim, last filters, last mode of payment                                                               | `localStorage` keys starting `sp:user:`, only through `src/lib/storage/local-store.ts`         | Log-out; another person signing in                                                             |
+| Receipt photos that were opened                                                                               | Service worker cache `SW_CACHE.receipts` (60 at most)                                          | Log-out; another person signing in. **Not** removed when the session only expires.             |
+| Page shells                                                                                                   | Service worker cache `SW_CACHE.pages`                                                          | Not removed. They hold no private data.                                                        |
+| Theme (an "install dismissed" key is reserved, unused)                                                        | `localStorage` keys starting `sp:device:`                                                      | Kept. They describe the device.                                                                |
+| The Google account that signed in last: name, email, photo address. Never a token.                            | `localStorage` key `sp:device:last-google-account`                                             | **Kept after log-out**, on purpose ([D19](decisions.md)). Replaced by the next Google sign-in. |
 
 - The one function that removes a person's data is `src/features/auth/forget-user.ts:forgetUser`. If you add a new place that stores user data, add its clean-up there.
 - The service worker never caches any other `/api` answer (`src/app/sw.ts`).
+- A Google access token is used once and kept nowhere: the browser sends it to our route, and the route sends it to Giddh and to Google in a header, never in an address.
 - Read stored values only through the checked wrapper, with a Zod schema. Never store the session, a token or a secret in `localStorage`, IndexedDB or the address.
 
 ## Response Headers and CSP

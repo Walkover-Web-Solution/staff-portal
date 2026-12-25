@@ -184,15 +184,16 @@ Docs are part of the change. In the same commit:
 Where a value lives depends on what it is. Precedence when a screen opens:
 **address, then remembered value, then default.**
 
-| Kind of state                                     | Where it lives                                    | How                                                                                                                               |
-| ------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| A filter, search text, sort, tab or selected item | Query params in the address                       | `src/lib/url-state.ts:writeUrlParams` and `src/lib/url-state.ts:readUrlParam`, names from `src/constants/url-params.ts:URL_PARAM` |
-| The same, to offer again next visit               | `localStorage`, per person, company and branch    | `src/lib/storage/local-store.ts`, keys from `src/constants/storage-keys.ts:STORAGE_KEYS`                                          |
-| A form that is half written                       | A draft, saved on every change                    | `src/features/claims/draft.ts:claimDraft`                                                                                         |
-| A value used last time, to prefill                | `localStorage`                                    | `src/features/claims/draft.ts:lastPaymentMode`                                                                                    |
-| Something about the device (theme)                | `localStorage`, `device:` key, kept after log-out | `src/features/preferences/theme.ts`                                                                                               |
-| Data from the server                              | TanStack Query, saved to IndexedDB for offline    | `src/lib/api/persist-queries.ts`                                                                                                  |
-| Work not yet on the server                        | IndexedDB outbox                                  | `src/features/claims/outbox.ts`                                                                                                   |
+| Kind of state                                     | Where it lives                                                          | How                                                                                                                               |
+| ------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| A filter, search text, sort, tab or selected item | Query params in the address                                             | `src/lib/url-state.ts:writeUrlParams` and `src/lib/url-state.ts:readUrlParam`, names from `src/constants/url-params.ts:URL_PARAM` |
+| The same, to offer again next visit               | `localStorage`, per person, company and branch                          | `src/lib/storage/local-store.ts`, keys from `src/constants/storage-keys.ts:STORAGE_KEYS`                                          |
+| A form that is half written                       | A draft, saved on every change                                          | `src/features/claims/draft.ts:claimDraft`                                                                                         |
+| A value used last time, to prefill                | `localStorage`                                                          | `src/features/claims/draft.ts:lastPaymentMode`                                                                                    |
+| Something about the device (theme)                | `localStorage`, `device:` key, kept after log-out                       | `src/features/preferences/theme.ts`                                                                                               |
+| The Google account that signed in last            | `localStorage`, `device:` key, kept after log-out ([D19](decisions.md)) | `src/features/auth/components/google-login-button.tsx`                                                                            |
+| Data from the server                              | TanStack Query, saved to IndexedDB for offline                          | `src/lib/api/persist-queries.ts`                                                                                                  |
+| Work not yet on the server                        | IndexedDB outbox                                                        | `src/features/claims/outbox.ts`                                                                                                   |
 
 Rules:
 

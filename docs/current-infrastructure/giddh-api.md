@@ -49,7 +49,7 @@ What `giddhRequest` adds to every call:
 
 - Nothing is cached: every call uses `cache: "no-store"`.
 - **UK host.** A session whose region is `GB` uses `GIDDH_API_URL_UK` when it is set, otherwise the default host (`src/lib/api/giddh-client.ts:giddhBaseUrl`). The region comes from `loggedInRegion` in the sign-in answer (`src/constants/regions.ts:toRegion`). Sign-in itself always uses the default region, because choosing a region before sign-in is still open (Q4). `.env.example` leaves the UK host empty until a UK test host is confirmed.
-- `HTTP_HEADER.giddhAccessToken` (`Access-Token`) and `GIDDH_API.googleLogin` exist for Google sign-in, which is not built. No code uses them.
+- **Google sign-in** is the one call that carries `HTTP_HEADER.giddhAccessToken` (`Access-Token`): the Google token, on `GIDDH_API.googleLogin`, sent as `GET` with no body ([google-sign-in.md](google-sign-in.md)).
 
 ## Entities / Tables / Endpoints
 
@@ -78,7 +78,6 @@ Built in `GIDDH_API` but **not called**:
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GIDDH_API.receiptImage` (`/company/{company}/image/{file}`)              | Answers without any session (Q18). Receipts are read through `ledger/upload/{file}` instead ([D5](../decisions.md)).                         |
 | `GIDDH_API.claim` (`/company/{company}/pettycash-manager/ledger/{claim}`) | Giddh's docs call it "for admin"; a plain employee's access is unverified (Q8). Details come from the loaded lists ([D13](../decisions.md)). |
-| `GIDDH_API.googleLogin` (`/v2/signup-with-google`)                        | Google sign-in is not built.                                                                                                                 |
 
 ## Schema / Shape
 
@@ -119,6 +118,7 @@ The create body, exactly as the mobile app sends it and as verified live
 | Function                   | Returns                                                                             | Used by                                                               |
 | -------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `GIDDH_API.otpLogin`       | Session or two-factor body, read by `src/lib/auth/login-response.ts:parseLoginBody` | `POST /api/auth/otp-login`                                            |
+| `GIDDH_API.googleLogin`    | The same session or two-factor body, read by `parseLoginBody`                       | `POST /api/auth/google-login`                                         |
 | `GIDDH_API.verifyOtp`      | Sign-in body, read by `giddhLoginBodySchema`                                        | `POST /api/auth/verify-otp`                                           |
 | `GIDDH_API.resendOtp`      | Nothing we read                                                                     | `POST /api/auth/resend-otp`                                           |
 | `GIDDH_API.renewSession`   | Sign-in body with a new session                                                     | `src/lib/auth/renew-session.ts:renewIfNeeded`, from any session route |

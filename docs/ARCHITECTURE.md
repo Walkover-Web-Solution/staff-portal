@@ -116,7 +116,7 @@ The BFF is the route handlers under `src/app/api/`. Eleven are wrapped in `src/l
 3. Runs the handler with `{ request, session, params, timezoneOffset }`.
 4. Turns any thrown value into `{ error: { code, message } }` (`errorResponse`). A 401 also clears the cookies.
 
-The four routes under `src/app/api/auth/` that sign in or out (`otp-login`, `verify-otp`, `resend-otp`, `logout`) are not wrapped: they create or delete the cookie themselves.
+The five routes under `src/app/api/auth/` that sign in or out (`otp-login`, `google-login`, `verify-otp`, `resend-otp`, `logout`) are not wrapped: they create or delete the cookie themselves.
 
 Routes that return company data also call `src/features/companies/server.ts:assertWorkspace`. The screen sends the company and branch it is showing; if another tab switched, the answer is 409 instead of the other company's data ([D12](decisions.md)).
 

@@ -57,7 +57,7 @@ flowchart TD
 7. `/login/verify` renders `src/app/(auth)/login/verify/page.tsx:VerifyOtpPage`. It reads the pending cookie on the server and shows the masked number. `src/features/auth/components/verify-otp-form.tsx:VerifyOtpForm` takes a 4 to 6 digit code and calls `POST /api/auth/verify-otp` (Giddh `/v2/verify-number`). The BFF writes the session cookie, clears `pc_2fa`, and the app opens `/petty-cash`.
 8. "Send a new code" calls `POST /api/auth/resend-otp` and shows a toast.
 
-**State:** cookies only. Nothing about sign-in is kept in browser storage.
+**State:** cookies only, with one exception: after a Google sign-in the account's name, email and photo address are remembered on the device for the next visit, never a token ([D19](decisions.md)).
 
 **Edge cases:**
 
@@ -67,7 +67,7 @@ flowchart TD
 - Wrong code: Giddh's message appears under the field; the person can type again.
 - `/login/verify` with no pending cookie redirects to `/login`. If the cookie expires while the form is open, verify and resend answer 401 "That took too long", which follows the expired-session journey below.
 - A different person signs in on the same device: `src/components/providers/offline-provider.tsx:OfflineProvider` compares the stored owner (`STORAGE_KEYS.owner`) with the signed-in user and runs `src/features/auth/forget-user.ts:forgetUser` before anything of the first person is shown.
-- Google sign-in is not built (the page comment says it comes next).
+- **Google instead of the widget.** When a Google client id is set, the page also shows "Continue with Google" under an "or" line. Google's window gives a token, `POST /api/auth/google-login` sends it to Giddh, and steps 5 to 8 are the same. The whole flow, the remembered account and its failures are in [current-infrastructure/google-sign-in.md](current-infrastructure/google-sign-in.md).
 
 ## Journey: Session expires
 
