@@ -66,6 +66,7 @@ export function LineItemsField({ form, scope, type }: LineItemsFieldProps) {
                     min="0"
                     step="0.01"
                     data-testid={TEST_IDS.claimItemAmount}
+                    placeholder={text.amountPlaceholder}
                     aria-label={formatMessage(text.amount, { name: field.name })}
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? errorId : undefined}

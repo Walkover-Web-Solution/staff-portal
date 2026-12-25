@@ -86,6 +86,7 @@ function PickerBody({ scope, type, selected, onDone }: PickerProps) {
           id={id}
           type="search"
           data-testid={TEST_IDS.accountSearch}
+          placeholder={text.searchPlaceholder}
           className="mt-1 min-h-touch"
           autoComplete="off"
           enterKeyHint="search"
