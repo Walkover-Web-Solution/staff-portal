@@ -80,6 +80,32 @@ Feature code never needs the `dark:` prefix: the token already has both values. 
 > tint, and `src/app/manifest.ts` has a white `background_color`. They are exceptions, not
 > a pattern to copy.
 
+## App Icon and Logo
+
+One picture is used everywhere: the Giddh app icon, a navy square (`#1a237e`) with the white
+mark. The source is `public/icons/icon.svg`, taken from Walkover's logo library
+(stuff.walkover.in, "giddh-app-icon"). Every other file is that picture at another size.
+
+| Where it shows                                       | File                                                             | Wired in                                         |
+| ---------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------ |
+| Browser tab                                          | `src/app/favicon.ico` (16, 32 and 48 px) and the SVG             | Next's file convention; `src/app/layout.tsx`     |
+| Install prompt, home screen, Android splash screen   | `public/icons/icon-192.png`, `public/icons/icon-512.png`         | `src/app/manifest.ts`                            |
+| Android adaptive icon (the phone cuts it to a shape) | `public/icons/maskable-192.png`, `public/icons/maskable-512.png` | `src/app/manifest.ts`                            |
+| iPhone and iPad home screen                          | `public/icons/apple-touch-icon.png` (180 px)                     | `src/app/layout.tsx`                             |
+| Header, sign-in pages, offline page                  | `public/icons/icon.svg`                                          | `src/components/shared/brand-logo.tsx:BrandLogo` |
+
+- **In the app, use `BrandLogo`.** It reads `logoSrc` from `src/config/brand.ts:GIDDH_BRAND`, so a white-label tenant shows its own mark ([D6](decisions.md)). It is decorative: it always sits beside the app name or a page title, so it has no text of its own.
+- **Maskable icons are the same picture.** The mark stays inside the middle 80% that every phone shape keeps, and the square has no see-through corners. `src/app/manifest.test.ts` checks the sizes and the corners.
+- **To change the icon**, replace the SVG and make the PNG files and the favicon again from it, at the sizes in the table. The PNG entries inside `favicon.ico` must be RGBA, or `next build` fails with "The PNG is not in RGBA format".
+- **Signed-out visitors can load all of them**: `src/proxy.ts` leaves the files under `public/icons/` and the favicon alone.
+
+> [!NOTE]
+> The icon's navy is not the brand colour used for buttons (`theme.primary`). The browser's
+> toolbar colour and the manifest's `theme_color` still follow `theme.primary`.
+>
+> iPhone start-up images (the picture iOS shows while the installed app opens) are not
+> made. iOS shows a plain screen for that moment.
+
 ## Typography
 
 | Part                                        | Classes                                                                                    | Where                                              |
@@ -176,6 +202,7 @@ the app's own building blocks.
 | `FieldError` (`field-error.tsx`)         | A field's error line; renders nothing without a message                                                                                                 | Under a field, linked with `aria-describedby`                                     |
 | `StatusBadge` (`status-badge.tsx`)       | Status colour plus the status in words                                                                                                                  | Claim status. Never colour alone                                                  |
 | `AmountText` (`amount-text.tsx`)         | Formatted amount with lined-up digits                                                                                                                   | Every money value                                                                 |
+| `BrandLogo` (`brand-logo.tsx`)           | The brand's mark from `BrandConfig`, beside the app name or a page title                                                                                | Header, sign-in pages, offline page                                               |
 | `InstallButton` (`install-button.tsx`)   | "Install app", or the Add to Home Screen steps in a dialog on iPhone and iPad; hidden once installed                                                    | Already placed in both layouts                                                    |
 | `OfflineBanner` (`offline-banner.tsx`)   | Line across the top while offline                                                                                                                       | Already mounted in `AppProviders`                                                 |
 
