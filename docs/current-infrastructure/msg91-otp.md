@@ -104,7 +104,7 @@ step is Giddh's two-factor check, not MSG91.
 | Giddh refuses the token                        | A toast with Giddh's own message                                           | A 401 on a sign-in call keeps Giddh's text ([giddh-api.md](giddh-api.md)) |
 | Our route gets no token                        | 400                                                                        | The local `requestSchema` in the route                                    |
 
-There is no other way to sign in today. Google sign-in is not built.
+The other way to sign in is Google ([google-sign-in.md](google-sign-in.md)). Both end in the same Giddh session, through `src/lib/auth/finish-login.ts:finishLogin`.
 
 ## Limits to Know
 

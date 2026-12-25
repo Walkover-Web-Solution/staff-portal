@@ -5,6 +5,8 @@ const BASE_URL = `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
+  // The sign-in page shows the Google button only when the server has a client id.
+  metadata: { googleSignIn: Boolean(process.env.GOOGLE_CLIENT_ID) },
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,

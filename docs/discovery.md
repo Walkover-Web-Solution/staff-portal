@@ -301,7 +301,7 @@ Giddh's production docs (`https://giddh.com/api/llms.txt`) now document the two 
 - **Q16:** the docs' own sample response shows the payment mode not stored, so this looks intended. Still worth confirming with the backend team.
 - **Q20 (new):** the docs' body uses `attachedFiles`; the mobile app and our live test use `attachedFileUniqueNames`, which stored the file. Which one is the supported key?
 - **Q21 (new):** `client-report` can include other people's claims on shared accounts. Should the list mark those, or is "Created by" in details enough?
-- **Still open:** Q6 (rejected amounts in the chart total), Q7 (other receipt file types), Q8 (details from a link), S1 (chat widget id), Google sign-in (needs a client id whose allowed origins include this site).
+- **Still open:** Q6 (rejected amounts in the chart total), Q7 (other receipt file types), Q8 (details from a link), S1 (chat widget id), Google sign-in (needs a client id whose allowed origins include this site). **Update 2026-12-25:** Google sign-in is built (D19); the client id is still to be chosen and set.
 
 ## 11. Live end-to-end test and gap report (2026-12-25)
 
@@ -369,5 +369,6 @@ Found by reading the code at commit `adac69e` while writing the doc set. **None 
 **Stale comments in code**
 
 11. The entry registry files say entries are "not wired yet" (they are). The search query-param comment names the account list (the account picker keeps its search in memory, not in the address).
+12. **A reload right after choosing a company can land on the company list again** (found 2026-12-25). The chosen company reaches the saved copy of the session up to `APP_CONFIG.offline.saveDelayMs` later. A full page load inside that gap starts from the older copy, in which no company is chosen, and `src/features/companies/components/workspace-gate.tsx:WorkspaceGate` sends the person to the company list before the fresh answer arrives. Seen only in an automated run that reloaded at once; choosing the company again works.
 
 <!-- verify:ignore-end -->

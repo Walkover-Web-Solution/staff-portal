@@ -25,7 +25,7 @@ or reject in the Giddh panel ([discovery.md](discovery.md), sections 4 and 11).
 ## Current Phase
 
 V1, built against the mobile app's feature list ([discovery.md](discovery.md),
-section 1) except Google sign-in and the chat item of the menu, which are not built
+section 1) except the chat item of the menu, which is not built
 ([D13](decisions.md)), and live at one environment that uses the Giddh **test** API
 ([20-deployment.md](20-deployment.md)). Production use of the Giddh production API has
 not started ([D1](decisions.md)). V2 (every voucher type as an approval request) is

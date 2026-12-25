@@ -203,8 +203,7 @@ state and `writeUrlParams` in an effect.
 1. Add a key to `STORAGE_KEYS`. A key that starts with `device:` stays after log-out; a
    `user:` key is removed at log-out by `clearUserStorage` with no extra code.
 2. Write a Zod schema for the value.
-3. Read it with `src/lib/storage/use-stored.ts:useStored` (written for this, no caller
-   yet) when the screen must follow changes, or `readStored` to read once. Write with `writeStored`.
+3. Read it with `src/lib/storage/use-stored.ts:useStored` (as the Google button does) when the screen must follow changes, or `readStored` to read once. Write with `writeStored`.
 4. Offer it as a small object with `read` and `save`, like
    `src/features/claims/draft.ts:lastPaymentMode`.
 5. Anything kept outside `localStorage` must be added to

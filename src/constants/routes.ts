@@ -41,6 +41,7 @@ export const API_ROUTES = {
   session: "/api/auth/session",
   logout: "/api/auth/logout",
   otpLogin: "/api/auth/otp-login",
+  googleLogin: "/api/auth/google-login",
   verifyOtp: "/api/auth/verify-otp",
   resendOtp: "/api/auth/resend-otp",
   companies: "/api/companies",
