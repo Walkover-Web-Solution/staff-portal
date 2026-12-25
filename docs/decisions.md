@@ -1,6 +1,21 @@
+---
+covers:
+  - "*"
+verified_at: adac69e
+verified_on: 2026-12-25
+---
+
 # Decisions
 
 Each decision says what we chose, why, and what would change it.
+
+> [!NOTE]
+> A dated log. Add new entries at the end and never renumber or rewrite old ones; correct them with a new entry, as D18 does.
+> Names in it describe the Giddh API, the Giddh panel and this code **as they were on each
+> date**, so they are not checked against today's code. What is true today is in the docs
+> listed in [README.md](README.md).
+
+<!-- verify:ignore-start -->
 
 ## D1. Develop against the test API only (2026-12-19)
 
@@ -159,3 +174,32 @@ Asked for by the product owner on 2026-12-25. None of this changes a Giddh API c
 - **What happened.** PR #7 (browser calls Giddh directly) was merged into `main` on 2026-12-21. Sign-in then failed on `staff.giddh.com`: Giddh looks up the white-label tenant from the request's `Origin` and answered "White label with domain … not found" for our domain. On 2026-12-22 the live site was rolled back to the version before PR #7, and everything since (D12 to D15) was built on that version.
 - **Choice.** The pull request that brings D12 to D15 into `main` keeps the server-side calls and leaves out PR #7's code. Nothing is lost: the direct-call work is commit `776e123` in the history.
 - **When to come back to it.** Once the Giddh backend registers `staff.giddh.com` (and any other domain we serve) as an allowed origin. Offline use (D15) keeps working either way, because it stores what the browser has loaded, not how it was loaded.
+
+## D17. Tab stays inside the app (2026-12-25)
+
+Asked for by the product owner on 2026-12-25: after the last button, Tab went to the browser's own buttons.
+
+- **Choice.** Tab on the last control goes to the first one, and Shift+Tab on the first goes to the last. While a dialog is open (menu, log-out question, camera, install steps) the loop is that dialog; the page behind cannot be reached until it closes. One listener does this for every screen (`src/lib/keyboard/focus-loop.ts`), so no screen has to set it up.
+- **What counts as a control.** What a person can see and use: not disabled, not hidden, not on a page that Next keeps mounted but hidden, and not a control that only the arrow keys reach (D15).
+- **Dialogs.** Radix dialogs already keep the focus inside. The listener steps back when a dialog has handled the key, and covers the case where focus ends up behind the dialog.
+- **Not a keyboard trap (WCAG 2.1.2).** The browser's own shortcuts for its address bar and toolbar still work, and Esc closes every dialog.
+- **Not covered.** Fields drawn by another company's script inside a frame, such as the MSG91 sign-in window: keys pressed inside a frame do not reach our page.
+
+**Checked:** 17 unit tests, a smoke test on the sign-in page, and a browser run over the claims list, the menu, the log-out question, the camera and the new-claim form, on phone and desktop sizes.
+
+## D18. Corrections to earlier entries (2026-12-25)
+
+Found while writing the doc set on 2026-12-25. The entries above are left as written; this is what is true at commit `adac69e`.
+
+- **D1, "dev and preview".** There is one live environment and no preview or staging ([20-deployment.md](20-deployment.md)).
+- **D7 and D9, service worker.** D9's "built by a route at run time" was replaced by D10, and D7's "pages use the defaults" by the page-shell rules of D15.
+- **D9, "light theme only".** Replaced by D15: system, light and dark.
+- **D9, `requireSession()`.** Removed in D15. Pages do no server check; every data route checks the session.
+- **D8, "enforced by lint".** Lint enforces two rules: environment variables only in the env file, and no `fetch` in pages, layouts and components. The other rules (routes, text, test ids and keys in one place) are review rules, written in [docs/AGENTS.md](AGENTS.md).
+- **D13, "a draft is dropped when the company or branch changes".** It is not dropped. Each company, branch and claim type has its own draft, and it comes back when that company is selected again (D15).
+- **D13, "a create is never retried".** True in the browser. On the server, the Giddh client sends any call once more when Giddh answers a failure with a short `retry-after`, the create included ([12-api-guidelines.md](12-api-guidelines.md)).
+- **D14, "only error names and field paths are logged".** For an error that is not a data-shape error, the error's message is logged too.
+- **D17, "a control that only the arrow keys reach".** Today that is only the theme choices. List rows stay Tab stops and also take arrow keys.
+- **"Checked" lines of D13, D15 and D17.** The browser runs against a stand-in Giddh server were run from scratch files that are not in the repo. What the repo itself tests is in [19-testing.md](19-testing.md).
+
+<!-- verify:ignore-end -->

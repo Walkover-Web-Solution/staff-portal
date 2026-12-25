@@ -1,4 +1,19 @@
+---
+covers:
+  - "*"
+verified_at: adac69e
+verified_on: 2026-12-25
+---
+
 # Giddh Petty Cash Web (PWA): Discovery
+
+> [!NOTE]
+> The record of what was learned about the mobile app, the Giddh panel and the Giddh API, by date. Open questions are in section 5; findings from the documentation pass are in section 12.
+> Names in it describe the Giddh API, the Giddh panel and this code **as they were on each
+> date**, so they are not checked against today's code. What is true today is in the docs
+> listed in [README.md](README.md).
+
+<!-- verify:ignore-start -->
 
 Step 0 of the plan. No app code has been written yet.
 Revision 2 (2026-12-19): adds your answers, the Giddh repo's white-label and MSG91 code, and live read-only checks on the test API.
@@ -130,6 +145,12 @@ API hosts (§3): India and others use `api.giddh.com` (production) and `apitest.
 13. Account search paging: `v3/account-search` returns `page`/`count` but no `totalPages`. How many accounts does one call return, and is `q` supported for server search?
 14. Can you share the mobile app source (error text, OTP length, date limits)?
 15. V2: does `generate` accept other voucher types (payment, receipt, journal, contra, purchase)?
+
+---
+
+**Asked later, and where each is written:** Q16 to Q18 in section 8, Q19 in section 9, Q20 and Q21 in section 10, Q22 in section 11. A new question takes the next free number, Q23.
+
+**Closed since this list was written:** item 3 (row shape and create body, section 8), item 9 (the last mode of payment is remembered, D15), item 13 (account paging, D13).
 
 ---
 
@@ -313,3 +334,40 @@ Run on `staff.giddh.com` (our app) and `test.giddh.com` (Giddh panel), company "
 - **Q20 closed.** `attachedFileUniqueNames` is the key that works: both photos showed in the panel.
 - The claims list gives one account name per claim (`particularAccount`), so a claim with several accounts shows only the first, in our app and in the panel.
 - Details opened before an approval keep the old status until the list is opened again.
+
+---
+
+## 12. Findings from the documentation pass (2026-12-25)
+
+Found by reading the code at commit `adac69e` while writing the doc set. **None is fixed.** Each needs a decision: fix, or accept and record.
+
+**Behaviour that may surprise a person**
+
+1. **Log-out while offline.** The device data is deleted, but the call that ends the session cannot reach the server, so the session cookie stays. Back online, the same browser is still signed in. D15's "log-out deletes" does not cover this. ([04-user-journeys.md](04-user-journeys.md))
+2. **Save pressed twice after a network error while online.** The form shows the error and sends a second create on the next press. The upload queue guards the same case with "Not confirmed"; the form does not. A duplicate claim is possible. ([18-error-handling.md](18-error-handling.md))
+3. **"Your session ended" is never shown.** The app sends the person to sign-in with `reason=expired`, but the sign-in page does not read it and the message is unused.
+4. **Receipt photos after a session only expires.** They are removed at log-out and when another person signs in, not when the session simply runs out. ([13-security.md](13-security.md))
+
+**API edge cases, not seen live**
+
+5. If Giddh answers HTTP 200 with a failure envelope or an empty body, our route passes the error on with status 200 and the browser treats it as data. ([12-api-guidelines.md](12-api-guidelines.md))
+6. The server's Giddh client re-sends a failed call once when Giddh sends a short `retry-after`. That includes creating a claim. (D18)
+
+**Not white-label ready (D6)**
+
+7. Four messages say "Giddh admin" in the message file, which says brand names are never typed there.
+
+**Security gaps stated in [13-security.md](13-security.md)**
+
+8. No CSP (waiting on the MSG91 script hosts, D9), no HSTS set by the app, no CSRF token or Origin check beyond the cookie's same-site setting, no rate limiting.
+
+**Unused at this commit (candidates to remove, each needs the evidence checks first)**
+
+9. Storage key for "install dismissed"; the `useStored` hook; two entry-registry readers and the V2 service interface (kept on purpose for V2); a raw Giddh fetch helper; three Giddh path constants (Google sign-in, receipt image, single claim); one header constant; env values for Google sign-in and the chat widget (declared, read by nothing); UI primitives badge and card; chart and sidebar colour tokens; two messages.
+10. No app-level error, not-found or loading pages: Next's defaults show. No error tracking; server logs go only to the host's console.
+
+**Stale comments in code**
+
+11. The entry registry files say entries are "not wired yet" (they are). The search query-param comment names the account list (the account picker keeps its search in memory, not in the address).
+
+<!-- verify:ignore-end -->
