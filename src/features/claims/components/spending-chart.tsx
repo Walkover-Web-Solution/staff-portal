@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
 import { AmountText } from "@/components/shared/amount-text";
 import { CLAIM_STATUS, CLAIM_TYPE, type ClaimStatus } from "@/constants/claims";
@@ -42,28 +42,49 @@ function arcs(amounts: Record<ClaimStatus, number>, total: number) {
   }, []);
 }
 
-type SpendingChartProps = { claims: Claim[]; hasMore: boolean };
+type SpendingChartProps = {
+  /** Undefined until they are loaded. */
+  claims?: Claim[];
+  hasMore: boolean;
+  /** Chooses the period, for this card and the list under it. */
+  period: ReactNode;
+};
 
 /** Home's spending ring (F5): approved, pending and rejected expenses in the period. */
-export function SpendingChart({ claims, hasMore }: SpendingChartProps) {
+export function SpendingChart({ claims, hasMore, period }: SpendingChartProps) {
   const titleId = useId();
-  const { amounts, total } = spendingByStatus(claims);
-  if (total <= 0) return null;
-  const currencySymbol = claims.find((claim) => claim.currencySymbol)?.currencySymbol ?? "";
-  const slices = arcs(amounts, total);
-  const gap = slices.length > 1 ? GAP : 0;
-
   return (
     <section
       data-testid={TEST_IDS.spendingChart}
       aria-labelledby={titleId}
-      className="rounded-lg border p-4"
+      className="rounded-lg border bg-card px-5 py-4"
     >
-      <h2 id={titleId} className="text-base font-medium">
-        {messages.chart.title}
-      </h2>
-      <div className="mt-3 flex flex-wrap items-center gap-6">
-        <svg viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden className="size-28 shrink-0 -rotate-90">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id={titleId} className="text-lg font-semibold">
+          {messages.chart.title}
+        </h2>
+        {period}
+      </div>
+      {claims ? <Figures claims={claims} /> : null}
+      {claims && hasMore ? (
+        <p className="mt-3 text-sm text-muted-foreground">{messages.chart.loadedOnly}</p>
+      ) : null}
+    </section>
+  );
+}
+
+function Figures({ claims }: { claims: Claim[] }) {
+  const { amounts, total } = spendingByStatus(claims);
+  if (total <= 0) {
+    return <p className="mt-2 text-sm text-muted-foreground">{messages.chart.none}</p>;
+  }
+  const currencySymbol = claims.find((claim) => claim.currencySymbol)?.currencySymbol ?? "";
+  const slices = arcs(amounts, total);
+  const gap = slices.length > 1 ? GAP : 0;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-4">
+      <div className="flex items-center gap-4">
+        <svg viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden className="size-20 shrink-0 -rotate-90">
           {slices.map(({ status, stroke, length, offset }) => (
             <circle
               key={status}
@@ -78,28 +99,33 @@ export function SpendingChart({ claims, hasMore }: SpendingChartProps) {
             />
           ))}
         </svg>
-        <div className="min-w-0 flex-1">
+        <div>
           <p className="text-sm text-muted-foreground">{messages.chart.total}</p>
-          <p className="text-xl font-semibold">
+          <p className="text-2xl font-semibold">
             <AmountText amount={total} currencySymbol={currencySymbol} />
           </p>
-          <ul className="mt-2 flex flex-col gap-1 text-sm">
-            {SLICES.map(({ status, swatch }) => (
-              <li key={status} className="flex items-center gap-2">
-                <span aria-hidden className={`size-3 shrink-0 rounded-sm ${swatch}`} />
-                <span className="flex-1">{messages.claims.filters[status]}</span>
-                <AmountText amount={amounts[status]} currencySymbol={currencySymbol} />
-                <span className="w-12 text-right text-muted-foreground tabular-nums">
-                  {Math.round((amounts[status] / total) * PERCENT)}%
-                </span>
-              </li>
-            ))}
-          </ul>
         </div>
       </div>
-      {hasMore ? (
-        <p className="mt-3 text-sm text-muted-foreground">{messages.chart.loadedOnly}</p>
-      ) : null}
-    </section>
+      <ul className="grid flex-1 gap-x-8 gap-y-3 sm:grid-cols-3">
+        {SLICES.map(({ status, swatch }) => (
+          <li key={status} className="min-w-0">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span aria-hidden className={`size-3 shrink-0 rounded-sm ${swatch}`} />
+              {messages.claims.filters[status]}
+            </p>
+            <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+              <AmountText
+                amount={amounts[status]}
+                currencySymbol={currencySymbol}
+                className="font-medium"
+              />
+              <span className="text-sm text-muted-foreground tabular-nums">
+                {Math.round((amounts[status] / total) * PERCENT)}%
+              </span>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

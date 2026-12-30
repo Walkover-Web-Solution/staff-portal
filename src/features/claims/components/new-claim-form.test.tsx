@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { QUERY_KEYS } from "@/constants/query-keys";
 import { TEST_IDS } from "@/constants/test-ids";
 import { toInputDate } from "@/lib/formatters/date";
 import { messages } from "@/messages";
@@ -13,12 +14,40 @@ import { NewClaimScreen } from "./new-claim-form";
 const { get, post, push } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), push: vi.fn() }));
 vi.mock("@/lib/api", () => ({ apiClient: { get, post } }));
 vi.mock("@/lib/storage/idb", async () => ({ idb: (await import("@/test/memory-idb")).memoryIdb }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: vi.fn() }) }));
+// What is saved on the device has been read; these tests start from a known list.
+vi.mock("@/lib/api/use-queries-restored", () => ({ useQueriesRestored: () => true }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 
 const text = messages.newClaim;
 
+const rejected = {
+  uniqueName: "c9",
+  status: "rejected",
+  type: "expense",
+  amount: 1240,
+  currencySymbol: "₹",
+  date: "19-12-2026",
+  accountName: "Courier charges",
+  description: "Parcel to client",
+  statusMessage: "Bill not attached",
+  receipts: ["old-file"],
+  createdBy: "Asha",
+};
+
+/** What Giddh says about one claim, and which claims are dated around the one being written. */
+let record: unknown = null;
+let near: unknown[] = [];
+
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // The list this person came from, as the home page leaves it in memory.
+  client.setQueryData(QUERY_KEYS.claims({ company: "co", branch: "", from: "", to: "" }), {
+    pages: [{ page: 1, totalPages: 1, claims: [rejected] }],
+    pageParams: [1],
+  });
   render(
     <QueryClientProvider client={client}>
       <NewClaimScreen type="expense" />
@@ -29,6 +58,8 @@ function show() {
 
 afterEach(cleanup);
 beforeEach(() => {
+  record = null;
+  near = [];
   // Filters and drafts are remembered on the device; every test starts clean.
   window.localStorage.clear();
   window.history.replaceState(null, "", "/");
@@ -47,10 +78,15 @@ beforeEach(() => {
         { uniqueName: "food", name: "Food" },
       ];
     }
+    if (url.startsWith("/api/claims/c9")) return record;
+    if (url.startsWith("/api/claims?")) return { page: 1, totalPages: 1, claims: near };
     throw new Error(`unexpected ${url}`);
   });
   post.mockResolvedValue(undefined);
 });
+
+const addNote = async (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByTestId(TEST_IDS.claimAddNote));
 
 async function addAccounts(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
   await user.click(screen.getByTestId(TEST_IDS.claimAddAccounts));
@@ -82,6 +118,7 @@ describe("NewClaimScreen", () => {
   it("gives every field you type in a placeholder", async () => {
     const user = show();
     await screen.findByTestId(TEST_IDS.claimSave);
+    await addNote(user);
     await addAccounts(user, "Travel");
     await user.click(screen.getByTestId(TEST_IDS.claimAddAccounts));
     await screen.findByTestId(TEST_IDS.accountPicker);
@@ -110,6 +147,7 @@ describe("NewClaimScreen", () => {
     const user = show();
     await screen.findByTestId(TEST_IDS.claimSave);
     await user.selectOptions(screen.getByTestId(TEST_IDS.claimPaymentMode), "cash");
+    await addNote(user);
     await user.type(screen.getByTestId(TEST_IDS.claimDescription), "Client visit");
 
     await user.click(screen.getByTestId(TEST_IDS.claimAddAccounts));
@@ -143,6 +181,36 @@ describe("NewClaimScreen", () => {
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/petty-cash"));
   });
 
+  it("fills in the lines of the claim it repeats, dated today", async () => {
+    record = {
+      items: [{ uniqueName: "travel", name: "Travel", amount: 75 }],
+      paymentMode: "cash",
+      description: "Parcel to client",
+      lastChange: null,
+    };
+    window.history.replaceState(null, "", "/?copy=c9");
+    show();
+    expect(await screen.findByLabelText("Amount for Travel")).toHaveValue(75);
+    expect(screen.getByTestId(TEST_IDS.claimPaymentMode)).toHaveValue("cash");
+    expect(screen.getByTestId(TEST_IDS.claimDescription)).toHaveValue("Parcel to client");
+    expect(screen.getByTestId(TEST_IDS.claimDate)).toHaveValue(toInputDate(new Date()));
+    expect(screen.queryByTestId(TEST_IDS.correctionNotice)).not.toBeInTheDocument();
+  });
+
+  it("points out the same amount already sent, and still lets it go", async () => {
+    near = [{ ...rejected, uniqueName: "c5", status: "pending", amount: 80 }];
+    const user = show();
+    await screen.findByTestId(TEST_IDS.claimSave);
+    await user.selectOptions(screen.getByTestId(TEST_IDS.claimPaymentMode), "cash");
+    await addAccounts(user, "Travel");
+    await user.type(screen.getByLabelText("Amount for Travel"), "8");
+    expect(screen.queryByTestId(TEST_IDS.similarNotice)).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Amount for Travel"), "0");
+    expect(await screen.findByTestId(TEST_IDS.similarNotice)).toHaveTextContent("Courier charges");
+    await user.click(screen.getByTestId(TEST_IDS.claimSave));
+    await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+  });
+
   it("uploads a receipt and sends its id with the claim", async () => {
     URL.createObjectURL = vi.fn(() => "blob:preview");
     URL.revokeObjectURL = vi.fn();
@@ -172,6 +240,7 @@ describe("NewClaimScreen", () => {
     let user = show();
     await screen.findByTestId(TEST_IDS.claimSave);
     await user.selectOptions(screen.getByTestId(TEST_IDS.claimPaymentMode), "cash");
+    await addNote(user);
     await user.type(screen.getByTestId(TEST_IDS.claimDescription), "Taxi to client");
     await addAccounts(user, "Travel");
     await user.type(screen.getByLabelText("Amount for Travel"), "80");
@@ -191,7 +260,7 @@ describe("NewClaimScreen", () => {
     show();
     await screen.findByTestId(TEST_IDS.claimSave);
     expect(screen.queryByTestId(TEST_IDS.draftNotice)).not.toBeInTheDocument();
-    expect(screen.getByTestId(TEST_IDS.claimDescription)).toHaveValue("");
+    expect(screen.queryByTestId(TEST_IDS.claimDescription)).not.toBeInTheDocument();
     expect(screen.getByTestId(TEST_IDS.claimPaymentMode)).toHaveValue("cash");
   });
 
@@ -252,5 +321,44 @@ describe("NewClaimScreen", () => {
     await user.upload(screen.getByTestId(TEST_IDS.claimReceiptInput), pdf);
     expect(screen.queryByTestId(TEST_IDS.claimReceipt)).not.toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
+  });
+
+  it("keeps the note folded until it is wanted, then puts the cursor in it", async () => {
+    const user = show();
+    await screen.findByTestId(TEST_IDS.claimSave);
+    expect(screen.queryByTestId(TEST_IDS.claimDescription)).not.toBeInTheDocument();
+    await addNote(user);
+    await vi.waitFor(() => expect(screen.getByTestId(TEST_IDS.claimDescription)).toHaveFocus());
+  });
+
+  it("starts a correction with the reason, the date and the note, but never guesses the lines", async () => {
+    window.localStorage.setItem(
+      "sp:user:draft:co::expense",
+      JSON.stringify({
+        date: "2026-12-01",
+        paymentMode: "cash",
+        description: "Another claim",
+        items: [],
+        receipts: [],
+      }),
+    );
+    window.history.replaceState(null, "", "/?correct=c9");
+    show();
+    const notice = await screen.findByTestId(TEST_IDS.correctionNotice);
+    expect(notice).toHaveTextContent("Bill not attached");
+    expect(notice).toHaveTextContent("Before: Courier charges, ₹1,240.00.");
+    expect(screen.getByTestId(TEST_IDS.claimDate)).toHaveValue("2026-12-19");
+    expect(screen.getByTestId(TEST_IDS.claimDescription)).toHaveValue("Parcel to client");
+    expect(screen.queryByTestId(TEST_IDS.claimItem)).not.toBeInTheDocument();
+    expect(screen.queryByTestId(TEST_IDS.claimReceipt)).not.toBeInTheDocument();
+    // The claim that was already started is still there, untouched.
+    expect(window.localStorage.getItem("sp:user:draft:co::expense")).toContain("Another claim");
+  });
+
+  it("asks to open the list when the claim to correct is not known", async () => {
+    window.history.replaceState(null, "", "/?correct=missing");
+    show();
+    expect(await screen.findByText(messages.claimDetails.notLoadedTitle)).toBeInTheDocument();
+    expect(screen.queryByTestId(TEST_IDS.claimForm)).not.toBeInTheDocument();
   });
 });

@@ -18,11 +18,13 @@ describe("claims filters in the address", () => {
       from: "01-12-2026",
       to: "19-12-2026",
       status: "rejected",
+      sort: null,
+      search: "",
     });
   });
 
   it("falls back to the default for a value it does not know", () => {
-    open("?period=someday&status=lost");
+    open("?period=someday&status=lost&sort=colour-up");
     expect(filtersFromUrl()).toEqual(DEFAULT_CLAIMS_FILTERS);
   });
 
@@ -32,9 +34,25 @@ describe("claims filters in the address", () => {
       status: null,
       from: null,
       to: null,
+      sort: null,
+      q: null,
     });
     expect(
-      filtersToUrl({ period: "lastMonth", from: "01-12-2026", to: "", status: "pending" }),
-    ).toEqual({ period: "lastMonth", status: "pending", from: null, to: null });
+      filtersToUrl({
+        period: "lastMonth",
+        from: "01-12-2026",
+        to: "",
+        status: "pending",
+        sort: "amount-desc",
+        search: "taxi",
+      }),
+    ).toEqual({
+      period: "lastMonth",
+      status: "pending",
+      from: null,
+      to: null,
+      sort: "amount-desc",
+      q: "taxi",
+    });
   });
 });

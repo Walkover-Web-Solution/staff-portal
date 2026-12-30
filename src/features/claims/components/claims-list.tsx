@@ -5,22 +5,38 @@ import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { isWaitingForNetwork } from "@/components/shared/query-gate";
 import { Button } from "@/components/ui/button";
-import { CLAIM_FILTER, type ClaimFilter } from "@/constants/claims";
+import type { ClaimSort } from "@/constants/claims";
 import { TEST_IDS } from "@/constants/test-ids";
 import { rovingKeyDown } from "@/lib/keyboard/roving";
 import { messages } from "@/messages";
 
 import type { useClaims } from "../hooks";
+import type { Claim } from "../schema";
+import { ClaimColumns } from "./claim-columns";
 import { ClaimRow } from "./claim-row";
 
 type ClaimsListProps = {
   claims: ReturnType<typeof useClaims>;
-  filter: ClaimFilter;
+  /** The claims to show, already filtered and in order. */
+  visible: Claim[];
+  sort: ClaimSort | null;
+  onSort: (sort: ClaimSort | null) => void;
+  searching: boolean;
+  /** The rest of the period is loaded by itself, so there is nothing to press. */
+  loadsAll: boolean;
   onRetry: () => void;
 };
 
-/** Claims loaded so far, filtered by status in the browser as the mobile app does. */
-export function ClaimsList({ claims, filter, onRetry }: ClaimsListProps) {
+/** The list with its headings, or why there is nothing to list. */
+export function ClaimsList({
+  claims,
+  visible,
+  sort,
+  onSort,
+  searching,
+  loadsAll,
+  onRetry,
+}: ClaimsListProps) {
   if (isWaitingForNetwork(claims)) {
     return (
       <EmptyState
@@ -32,33 +48,40 @@ export function ClaimsList({ claims, filter, onRetry }: ClaimsListProps) {
   if (claims.isPending) return <LoadingState />;
   if (!claims.data) return <ErrorState message={claims.error?.message} onRetry={onRetry} />;
 
-  const visible = claims.data.filter(
-    (claim) => filter === CLAIM_FILTER.all || claim.status === filter,
-  );
+  const loadingRest = loadsAll && claims.hasNextPage && !claims.isError;
+  const emptyHint = claims.hasNextPage ? messages.claims.emptyMoreHint : messages.claims.emptyHint;
   return (
     <div className="flex flex-col gap-4">
       {visible.length > 0 ? (
-        <ul
-          data-testid={TEST_IDS.claimsList}
-          className="divide-y rounded-lg border"
-          onKeyDown={rovingKeyDown("vertical")}
-        >
-          {visible.map((claim) => (
-            <ClaimRow key={claim.uniqueName} claim={claim} />
-          ))}
-        </ul>
-      ) : (
+        <div>
+          <ClaimColumns sort={sort} onSort={onSort} />
+          <ul
+            data-testid={TEST_IDS.claimsList}
+            className="divide-y"
+            onKeyDown={rovingKeyDown("vertical")}
+          >
+            {visible.map((claim) => (
+              <ClaimRow key={claim.uniqueName} claim={claim} />
+            ))}
+          </ul>
+        </div>
+      ) : loadingRest ? null : (
         <EmptyState
-          title={messages.claims.emptyTitle}
-          hint={claims.hasNextPage ? messages.claims.emptyMoreHint : messages.claims.emptyHint}
+          title={searching ? messages.claims.noMatchTitle : messages.claims.emptyTitle}
+          hint={searching ? messages.claims.noMatchHint : emptyHint}
         />
       )}
+      {loadingRest ? (
+        <p role="status" className="px-5 py-4 text-sm text-muted-foreground">
+          {messages.claims.loadingRest}
+        </p>
+      ) : null}
       {claims.isError ? <ErrorState message={claims.error.message} onRetry={onRetry} /> : null}
-      {claims.hasNextPage && !claims.isError ? (
+      {claims.hasNextPage && !loadsAll && !claims.isError ? (
         <Button
           data-testid={TEST_IDS.claimsLoadMore}
           variant="outline"
-          className="min-h-touch"
+          className="mx-4 mb-4 min-h-touch"
           disabled={claims.isFetching}
           onClick={() => void claims.fetchNextPage()}
         >

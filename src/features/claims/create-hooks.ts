@@ -24,6 +24,7 @@ import { APP_ERROR_CODE } from "@/types/api";
 import { claimsApi } from "./api";
 import type { DraftReceipt } from "./draft";
 import type { Claim, ClaimsPage, Workspace } from "./schema";
+import { similarRange } from "./similar";
 
 const BYTES_PER_MB = 1024 * 1024;
 
@@ -175,6 +176,35 @@ export function useReceipts(scope: Workspace, restored: DraftReceipt[] = []) {
     },
     remove: (id: number) => setItems((current) => current.filter((item) => item.id !== id)),
   };
+}
+
+/** Claims dated around a day (DD-MM-YYYY), to spot one that was already sent. */
+export function useClaimsNear(scope: Workspace, date: string) {
+  const range = similarRange(date);
+  return useQuery({
+    queryKey: QUERY_KEYS.claimsNear(scope, date),
+    queryFn: async ({ signal }) => {
+      const claims: Claim[] = [];
+      for (let page = 1; range && page <= APP_CONFIG.similarClaimMaxPages; page += 1) {
+        const answer = await claimsApi.list({ ...scope, ...range, page }, signal);
+        claims.push(...answer.claims);
+        if (page >= answer.totalPages) break;
+      }
+      return claims;
+    },
+    enabled: range !== null,
+  });
+}
+
+/** One claim in full. Null when Giddh does not give it; screens then use what the list says. */
+export function useClaimRecord(scope: Workspace, claimId: string) {
+  return useQuery({
+    queryKey: QUERY_KEYS.claimRecord(scope, claimId),
+    queryFn: ({ signal }) => claimsApi.record(scope, claimId, signal),
+    enabled: claimId !== "",
+    // An approver may have acted since, so the names and dates are asked for again.
+    staleTime: APP_CONFIG.claimsStaleMs,
+  });
 }
 
 /**

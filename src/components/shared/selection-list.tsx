@@ -104,7 +104,7 @@ export function SelectionList({
           id={`${id}-list`}
           aria-label={label}
           data-testid={TEST_IDS.selectionList}
-          className="divide-y rounded-lg border"
+          className="divide-y rounded-lg border bg-card"
           onKeyDown={rovingKeyDown("vertical")}
         >
           {visible.map(({ uniqueName, name }) => {

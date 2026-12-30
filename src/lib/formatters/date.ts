@@ -16,6 +16,12 @@ export function fromApiDate(value: string): Date | null {
   return date.getDate() === day && date.getMonth() === month - 1 ? date : null;
 }
 
+/** Whole days from a date to today; negative when it is still to come. */
+export function daysSince(date: Date, today = new Date()): number {
+  const day = (value: Date) => Date.UTC(value.getFullYear(), value.getMonth(), value.getDate());
+  return Math.round((day(today) - day(date)) / (24 * 60 * 60 * 1000));
+}
+
 /** Parses Giddh timestamps "DD-MM-YYYY HH:mm:ss" (session expiresAt). */
 export function fromApiDateTime(value: string): Date | null {
   const [datePart, timePart = "00:00:00"] = value.trim().split(" ");

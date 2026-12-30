@@ -7,8 +7,14 @@ export const URL_PARAM = {
   to: "to",
   /** Claims list: status. */
   status: "status",
-  /** Search text on the company, branch and account lists. */
+  /** Claims list: column and direction. */
+  sort: "sort",
+  /** Search text on the claims, company, branch and account lists. */
   search: "q",
   /** Claim details: which claim. */
   claim: "id",
+  /** New claim: the rejected claim it replaces. */
+  correct: "correct",
+  /** New claim: an earlier claim to start from. */
+  copy: "copy",
 } as const;

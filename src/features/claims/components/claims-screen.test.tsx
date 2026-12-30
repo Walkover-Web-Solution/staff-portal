@@ -61,12 +61,10 @@ beforeEach(() => {
 });
 
 describe("ClaimsScreen", () => {
-  it("shows the company, its claims and why one was rejected", async () => {
+  it("shows its claims and why one was rejected", async () => {
     show();
     expect(await screen.findAllByTestId(TEST_IDS.claimRow)).toHaveLength(2);
-    expect(screen.getByTestId(TEST_IDS.currentCompany)).toHaveTextContent("Acme");
     expect(screen.getByText("Reason: No receipt")).toBeInTheDocument();
-    expect(screen.queryByTestId(TEST_IDS.switchBranch)).not.toBeInTheDocument();
     expect(screen.getByText(messages.claims.oneReceipt)).toBeInTheDocument();
     expect(screen.getAllByTestId(TEST_IDS.claimLink)[0]).toHaveAttribute(
       "href",
@@ -77,7 +75,7 @@ describe("ClaimsScreen", () => {
   it("shows spending by status and says when more claims are not loaded yet", async () => {
     show();
     const chart = await screen.findByTestId(TEST_IDS.spendingChart);
-    expect(within(chart).getByText("₹2,500.00")).toBeInTheDocument();
+    expect(await within(chart).findByText("₹2,500.00")).toBeInTheDocument();
     expect(within(chart).getAllByText("50%")).toHaveLength(2);
     expect(within(chart).getByText(messages.chart.loadedOnly)).toBeInTheDocument();
   });
@@ -143,6 +141,51 @@ describe("ClaimsScreen", () => {
     );
   });
 
+  it("searches every column, in claims that were not loaded yet too", async () => {
+    const user = show();
+    await screen.findAllByTestId(TEST_IDS.claimRow);
+    await user.type(screen.getByTestId(TEST_IDS.claimsSearch), "account C3");
+    expect(await screen.findByText("Account c3")).toBeVisible();
+    expect(screen.getAllByTestId(TEST_IDS.claimRow)).toHaveLength(1);
+    expect(screen.getByTestId(TEST_IDS.claimsFilter("all"))).toHaveTextContent("All (1)");
+    await user.type(screen.getByTestId(TEST_IDS.claimsSearch), "zzz");
+    expect(screen.getByText(messages.claims.noMatchTitle)).toBeInTheDocument();
+  });
+
+  it("sorts by a heading, over the whole period, and turns round", async () => {
+    const user = show();
+    await screen.findAllByTestId(TEST_IDS.claimRow);
+    const names = () =>
+      screen.getAllByTestId(TEST_IDS.claimLink).map((row) => row.getAttribute("href")?.slice(-2));
+    const heading = screen.getByTestId(TEST_IDS.claimsSort("request"));
+    await user.click(heading);
+    await vi.waitFor(() => expect(names()).toEqual(["c1", "c2", "c3"]));
+    expect(heading).toHaveAttribute("aria-pressed", "true");
+    await user.click(heading);
+    expect(names()).toEqual(["c3", "c2", "c1"]);
+    expect(window.location.search).toBe("?sort=request-desc");
+  });
+
+  it("says what was decided since the last visit, until it is marked as seen", async () => {
+    show();
+    await screen.findAllByTestId(TEST_IDS.claimRow);
+    expect(screen.queryByTestId(TEST_IDS.updates)).not.toBeInTheDocument();
+
+    cleanup();
+    const before = get.getMockImplementation()!;
+    get.mockImplementation(async (url: string) =>
+      url.startsWith("/api/claims")
+        ? { page: 1, totalPages: 1, claims: [claim("c1", "approved"), claim("c2", "rejected")] }
+        : before(url),
+    );
+    const user = show();
+    const updates = await screen.findByTestId(TEST_IDS.updates);
+    expect(within(updates).getAllByRole("link")).toHaveLength(1);
+    expect(updates).toHaveTextContent("Account c1, ₹1,250.00 Approved");
+    await user.click(screen.getByTestId(TEST_IDS.updatesSeen));
+    expect(screen.queryByTestId(TEST_IDS.updates)).not.toBeInTheDocument();
+  });
+
   it("shows an error with a way to retry", async () => {
     const working = get.getMockImplementation()!;
     get.mockImplementation(async (url: string) => {
@@ -154,5 +197,24 @@ describe("ClaimsScreen", () => {
     get.mockImplementation(working);
     await user.click(screen.getByTestId(TEST_IDS.errorRetry));
     expect(await screen.findAllByTestId(TEST_IDS.claimRow)).toHaveLength(2);
+  });
+
+  it("lets only a rejected claim be corrected", async () => {
+    show();
+    await screen.findAllByTestId(TEST_IDS.claimRow);
+    const links = screen.getAllByTestId(TEST_IDS.claimCorrect);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/petty-cash/new/expense?correct=c2",
+    ]);
+  });
+
+  it("counts each status only once every claim is loaded", async () => {
+    const user = show();
+    await screen.findAllByTestId(TEST_IDS.claimRow);
+    const all = screen.getByTestId(TEST_IDS.claimsFilter("all"));
+    expect(all).toHaveTextContent(/^All$/);
+    await user.click(screen.getByTestId(TEST_IDS.claimsLoadMore));
+    await vi.waitFor(() => expect(all).toHaveTextContent("All (3)"));
+    expect(screen.getByTestId(TEST_IDS.claimsFilter("rejected"))).toHaveTextContent("(1)");
   });
 });

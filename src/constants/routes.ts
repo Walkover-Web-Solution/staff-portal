@@ -1,4 +1,5 @@
 import type { ClaimType } from "./claims";
+import { PLANNED, type PlannedFeature } from "./planned";
 
 /** Every page URL in the app. Predictable for people and agents alike. */
 export const ROUTES = {
@@ -10,9 +11,17 @@ export const ROUTES = {
   pettyCash: "/petty-cash",
   chooseClaimType: "/petty-cash/new",
   newClaim: (type: ClaimType) => `/petty-cash/new/${type}`,
+  /** The same form, started from a claim that was rejected. */
+  correctClaim: (type: ClaimType, claimId: string) =>
+    `/petty-cash/new/${type}?correct=${encodeURIComponent(claimId)}`,
+  /** The same form, filled in from an earlier claim. */
+  copyClaim: (type: ClaimType, claimId: string) =>
+    `/petty-cash/new/${type}?copy=${encodeURIComponent(claimId)}`,
   /** One fixed page for every claim, so it also opens offline. The claim is named in the query. */
   claimDetails: "/petty-cash/claim",
   claim: (claimId: string) => `/petty-cash/claim?id=${encodeURIComponent(claimId)}`,
+  /** A part of the portal that is shown but does not work yet. */
+  planned: (feature: PlannedFeature) => `/coming-soon/${feature}`,
   offline: "/offline",
 } as const;
 
@@ -25,6 +34,7 @@ export const OFFLINE_PAGES: readonly string[] = [
   ROUTES.newClaim("expense"),
   ROUTES.newClaim("income"),
   ROUTES.claimDetails,
+  ...Object.values(PLANNED).map(ROUTES.planned),
 ];
 
 /** Where receipt photos are served from (see API_ROUTES.receiptImage). */
@@ -49,6 +59,7 @@ export const API_ROUTES = {
   branches: "/api/branches",
   selectedBranch: "/api/branches/selected",
   claims: "/api/claims",
+  claim: (claimId: string) => `/api/claims/${encodeURIComponent(claimId)}`,
   financialYears: "/api/financial-years",
   paymentModes: "/api/payment-modes",
   accounts: "/api/accounts",

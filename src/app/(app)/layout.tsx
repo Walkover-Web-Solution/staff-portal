@@ -1,8 +1,11 @@
-import { BrandLogo } from "@/components/shared/brand-logo";
+import { Suspense } from "react";
+
+import { BrandWordmark } from "@/components/shared/brand-wordmark";
 import { InstallButton } from "@/components/shared/install-button";
 import { getBrandConfig } from "@/config/brand";
 import { TEST_IDS } from "@/constants/test-ids";
 import { AppMenu } from "@/features/companies/components/app-menu";
+import { SideMenu, SideMenuButton } from "@/features/navigation/components/side-menu";
 import { formatMessage, messages } from "@/messages";
 
 /**
@@ -18,23 +21,35 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
     <>
       <header
         data-testid={TEST_IDS.appHeader}
-        className="sticky top-0 z-30 border-b bg-background pt-[env(safe-area-inset-top)]"
+        // Focus rings take the header's own text colour, so they show on the brand bar.
+        className="sticky top-0 z-30 bg-brand-header pt-[env(safe-area-inset-top)] text-brand-header-foreground [--ring:var(--brand-header-foreground)]"
       >
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2">
-          <span className="flex min-w-0 items-center gap-2">
-            <BrandLogo />
-            <span className="min-w-0 truncate font-semibold">{appName}</span>
-          </span>
+        <div className="flex h-15 items-center justify-between gap-2 px-2 sm:px-4 lg:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            {/* The menu marks the open page, which is known only in the browser for some pages. */}
+            <Suspense fallback={null}>
+              <SideMenuButton />
+            </Suspense>
+            <BrandWordmark />
+          </div>
           <div className="flex shrink-0 items-center gap-1">
             <InstallButton appName={appName} />
             <AppMenu brand={{ calendlyUrl, salesEmail, supportEmail }} />
           </div>
         </div>
       </header>
-      {/* Room at the bottom for the action bar phones show there (PageHeader). */}
-      <main id="main" className="mx-auto w-full max-w-2xl flex-1 px-4 pt-4 pb-28 sm:py-6">
-        {children}
-      </main>
+      <div className="flex-1 bg-page lg:grid lg:grid-cols-[18.5rem_minmax(0,1fr)]">
+        <aside className="hidden border-r border-sidebar-border bg-sidebar lg:block">
+          <div className="sticky top-15">
+            <Suspense fallback={null}>
+              <SideMenu />
+            </Suspense>
+          </div>
+        </aside>
+        <main id="main" className="min-w-0">
+          <div className="w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+        </main>
+      </div>
     </>
   );
 }

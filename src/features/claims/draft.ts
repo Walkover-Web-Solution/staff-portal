@@ -1,8 +1,11 @@
+"use client";
+
 import { z } from "zod";
 
-import type { ClaimType } from "@/constants/claims";
+import { CLAIM_TYPE, type ClaimType } from "@/constants/claims";
 import { STORAGE_KEYS } from "@/constants/storage-keys";
 import { readStored, removeStored, writeStored } from "@/lib/storage/local-store";
+import { useStored } from "@/lib/storage/use-stored";
 
 import { accountSchema } from "./create-schema";
 import type { Workspace } from "./schema";
@@ -26,10 +29,11 @@ const hasContent = (draft: ClaimDraft) =>
 
 /**
  * The claim being written, kept on the device per company, branch and type, so
- * a reload, a closed tab or a dead battery does not lose it (D15).
+ * a reload, a closed tab or a dead battery does not lose it (D15). A correction of
+ * a rejected claim has a draft of its own, so it never replaces one already started.
  */
-export function claimDraft(scope: Workspace, type: ClaimType) {
-  const key = STORAGE_KEYS.claimDraft(scope, type);
+export function claimDraft(scope: Workspace, type: ClaimType, correcting?: string) {
+  const key = STORAGE_KEYS.claimDraft(scope, type, correcting);
   let closed = false;
   return {
     read: (): ClaimDraft | null => {
@@ -47,6 +51,22 @@ export function claimDraft(scope: Workspace, type: ClaimType) {
       closed = true;
       removeStored(key);
     },
+  };
+}
+
+/** Whether a claim of this type was started and not sent yet. */
+function useHasDraft(scope: Workspace, type: ClaimType): boolean {
+  const draft = useStored(STORAGE_KEYS.claimDraft(scope, type), draftSchema);
+  return draft !== null && hasContent(draft);
+}
+
+/** Which form "Expense or income" opens: the one that was started, else expense. */
+export function useClaimToOpen(scope: Workspace): { type: ClaimType; hasDraft: boolean } {
+  const expense = useHasDraft(scope, CLAIM_TYPE.expense);
+  const income = useHasDraft(scope, CLAIM_TYPE.income);
+  return {
+    type: income && !expense ? CLAIM_TYPE.income : CLAIM_TYPE.expense,
+    hasDraft: expense || income,
   };
 }
 

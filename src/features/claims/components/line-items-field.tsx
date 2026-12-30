@@ -12,13 +12,14 @@ import type { ClaimType } from "@/constants/claims";
 import { TEST_IDS } from "@/constants/test-ids";
 import { formatMessage, messages } from "@/messages";
 
-import type { Account, ClaimForm } from "../create-schema";
+import type { ClaimForm } from "../create-schema";
+import { type Account, totalOf } from "../create-schema";
 import type { Workspace } from "../schema";
 import { AccountPicker } from "./account-picker";
 
 type LineItemsFieldProps = { form: UseFormReturn<ClaimForm>; scope: Workspace; type: ClaimType };
 
-/** The accounts this claim is for, an amount for each, and the total. */
+/** The accounts this claim is for, and an amount for each. */
 export function LineItemsField({ form, scope, type }: LineItemsFieldProps) {
   const id = useId();
   const text = messages.newClaim;
@@ -27,10 +28,6 @@ export function LineItemsField({ form, scope, type }: LineItemsFieldProps) {
   const items = useWatch({ control: form.control, name: "items" });
   const errors = form.formState.errors.items;
   const listError = errors?.message ?? errors?.root?.message;
-  const total = items.reduce(
-    (sum, item) => sum + (Number.isFinite(item.amount) ? item.amount : 0),
-    0,
-  );
 
   const choose = (accounts: Account[]) => {
     const current = form.getValues("items");
@@ -103,12 +100,6 @@ export function LineItemsField({ form, scope, type }: LineItemsFieldProps) {
         {text.addAccounts[type]}
       </Button>
       <FieldError id={`${id}-error`} message={listError} />
-      <p className="mt-4 flex items-center justify-between border-t pt-3 font-medium">
-        <span>{text.total}</span>
-        <span data-testid={TEST_IDS.claimTotal}>
-          <AmountText amount={total} />
-        </span>
-      </p>
       <AccountPicker
         open={picking}
         onOpenChange={setPicking}
@@ -118,5 +109,18 @@ export function LineItemsField({ form, scope, type }: LineItemsFieldProps) {
         onDone={choose}
       />
     </fieldset>
+  );
+}
+
+/** What the claim adds up to, shown beside the button that sends it. */
+export function ClaimTotal({ form }: { form: UseFormReturn<ClaimForm> }) {
+  const items = useWatch({ control: form.control, name: "items" });
+  return (
+    <p className="flex items-center justify-between gap-4 text-lg font-semibold">
+      <span>{messages.newClaim.total}</span>
+      <span data-testid={TEST_IDS.claimTotal}>
+        <AmountText amount={totalOf(items)} />
+      </span>
+    </p>
   );
 }

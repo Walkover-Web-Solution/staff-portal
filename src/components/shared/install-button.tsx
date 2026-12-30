@@ -35,7 +35,7 @@ export function InstallButton({ appName }: { appName: string }) {
       <Button
         variant="outline"
         data-testid={TEST_IDS.installButton}
-        className="min-h-touch"
+        className="min-h-touch text-foreground"
         onClick={() => void onClick()}
       >
         <Download aria-hidden />
