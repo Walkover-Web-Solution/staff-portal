@@ -7,8 +7,8 @@ covers:
   - "src/lib/auth/google-account-schema.ts"
   - "src/config/google.ts"
   - "src/constants/google.ts"
-verified_at: 0c5adb9
-verified_on: 2026-12-25
+verified_at: ce1336a
+verified_on: 2026-12-30
 ---
 
 # Google Sign-In
@@ -146,13 +146,28 @@ then shows that account as one button, and "Use another account" under it.
 - **No Content-Security-Policy yet.** When one is added it must allow Google's script host, the hosts its window uses, and the host of the account photo ([13-security.md](../13-security.md)).
 - **Keyboard focus ([D17](../decisions.md)).** Google's window is a separate browser window. Our Tab loop does not reach into it, and focus comes back to the page when it closes.
 
+## The Client Id In Use
+
+The live site uses Giddh's own **test** client id, the one the Giddh panel's test site
+(`vtest.giddh.com`) and materiallion's test build use. It was set as `GOOGLE_CLIENT_ID` on Embarko
+on 2026-12-30, by the owner's choice ([D24](../decisions.md)).
+
+Google's own sign-in page was asked on 2026-12-30 which addresses that id accepts:
+
+| Address                            | Google's answer |
+| ---------------------------------- | --------------- |
+| `https://vtest.giddh.com`          | accepted        |
+| `https://test.giddh.com`           | accepted        |
+| `http://localhost:3000`            | accepted        |
+| `https://staff.giddh.com`          | **refused**     |
+| `https://staff-portal.embarko.app` | **refused**     |
+
+> [!WARNING]
+> Until the two refused addresses are added to the client's "Authorized JavaScript origins", the
+> button on the live site opens a Google error page ("register the JavaScript origin"). It
+> needs no code change and no deploy: the button works as soon as Google applies the new list.
+> On your machine only port 3000 works.
+
 > [!TODO]
-> Not determinable from the repository: whether Giddh's `signup-with-google` accepts a token
-> from any Google client id or only from ids it knows, and which client id the live site
-> should use. Looked in the Giddh panel's code, which only shows that its own id works.
-> Needs the backend team, or one real sign-in on the test API.
->
-> Checked on 2026-12-25 against Google's own sign-in page: the client id that materiallion
-> uses for its test and local builds allows `http://localhost:3000` and refuses both live
-> addresses of this app, and materiallion's production id refuses all three. So no known
-> id works on the live site until its allowed origins are extended, or a new id is made.
+> Not checked: a full sign-in with a real Google account against the Giddh test API. Try it
+> once the live address is allowed.

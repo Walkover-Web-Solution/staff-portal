@@ -22,9 +22,9 @@ Two kinds of automated test exist. Neither talks to Giddh or signs a person in.
 | ----------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Unit        | `src/**/*.test.ts`, `scripts/live-version.test.mjs` | Zod schemas for claims and companies, date and date-range formatters, filters in the address, error mapping, reading Giddh's sign-in answer, how `giddhRequest` adds the branch ([D4](decisions.md)), the checked `localStorage` wrapper, the outbox of claims waiting to upload, the Tab loop, message placeholders, image type sniffing, the MSG91 token reader |
 | Component   | `src/**/*.test.tsx`                                 | `ClaimsScreen`, `NewClaimScreen`, `SideMenu`, `PlannedPreview`, `SelectionList` and `PageHeader`, rendered in jsdom with the browser API client replaced by a mock                                                                                                                                                                                                |
-| Smoke (e2e) | `e2e/smoke.spec.ts`                                 | A real production build in Chromium, signed out: redirects to sign-in, the sign-in button, `/api` routes answering 400 or 401 without a session, the manifest and `/sw.js`, a bad session cookie, the theme with no flash, the Tab loop                                                                                                                           |
+| Smoke (e2e) | `e2e/smoke.spec.ts`                                 | A real production build in Chromium, signed out: redirects to sign-in, the sign-in buttons, the remembered Google account (with stand-ins for Google and our route), `/api` routes answering 400 or 401 without a session, the manifest and `/sw.js`, a bad session cookie, the theme with no flash, the Tab loop                                                 |
 
-33 test files under `src/`, one under `scripts/` and 11 smoke tests, each smoke test run on two Playwright projects.
+33 test files under `src/`, one under `scripts/` and 12 smoke tests, each smoke test run on two Playwright projects.
 
 ### What is NOT covered
 
@@ -89,7 +89,7 @@ npx playwright test --project=desktop-chrome         # one project
 npm run check                                        # typecheck + lint + format check + unit tests
 ```
 
-The smoke tests need `SESSION_PASSWORD` and both MSG91 variables set (for example in `.env.local`), or the sign-in button test fails. The Google button test runs only when `GOOGLE_CLIENT_ID` is set in the shell that starts Playwright, as CI does; otherwise it is skipped. Names are in [15-environment-setup.md](15-environment-setup.md).
+The smoke tests need `SESSION_PASSWORD` and both MSG91 variables set (for example in `.env.local`), or the sign-in button test fails. The two Google tests run only when `GOOGLE_CLIENT_ID` is set in the shell that starts Playwright, as CI does; otherwise they are skipped. Names are in [15-environment-setup.md](15-environment-setup.md).
 
 CI runs `npm run check` and a build in its first job, then `npm run test:e2e` in its second, on every pull request and every push to `main`. The jobs are described in [20-deployment.md](20-deployment.md).
 

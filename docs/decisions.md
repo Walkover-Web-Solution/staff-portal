@@ -259,4 +259,11 @@ Found while writing the doc set on 2026-12-25. The entries above are left as wri
 - **Actions.** All the buttons of a request, "Correct and send again" included, are in one bar that sticks below the app header. On a phone it has two columns, so it takes two rows at most. A bar at the bottom, as other screens have on a phone, was not chosen because the owner asked for the top.
 - **Companies.** Sorted in the browser, so a list saved for offline use is in order too. The case of a letter does not matter, and "Plan 2" comes before "Plan 10". Branches are left in Giddh's order: they were not asked for.
 
+## D24. The live site uses Giddh's test Google client id (2026-12-30)
+
+- **Asked for:** use the Google client id that already works on `vtest.giddh.com`, set it on Embarko, and show the last account the way that sign-in page does.
+- **Choice.** `GOOGLE_CLIENT_ID` on Embarko is Giddh's test client id. It belongs with the Giddh test API this app uses (D1). It stays an environment variable, not a value in the code, so a white-label tenant can have its own (D6).
+- **The last account needed no new code.** D19 already saves name, email and photo and shows them as one button with "Use another account". A smoke test now protects it.
+- **Accepted for now.** Google refuses `https://staff.giddh.com` until it is added to the client's allowed origins, so the button leads to a Google error page there. The owner will add it later.
+
 <!-- verify:ignore-end -->
