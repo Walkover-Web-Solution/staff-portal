@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Copy } from "lucide-react";
+import { Copy } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useId } from "react";
@@ -24,6 +24,7 @@ import { formatMessage, messages } from "@/messages";
 
 import { useCachedClaim, useClaimRecord } from "../create-hooks";
 import type { Workspace } from "../schema";
+import { ClaimActions } from "./claim-actions";
 import { ClaimHistory } from "./claim-history";
 import { ClaimStops } from "./claim-progress";
 import { ReceiptGallery } from "./receipt-gallery";
@@ -69,27 +70,16 @@ function ClaimDetails({ scope, claimId }: { scope: Workspace; claimId: string })
 
   return (
     <div data-testid={TEST_IDS.claimDetails} className="flex flex-col gap-6">
+      <ClaimActions claim={claim} onCopyReminder={() => void copy(reminder)} back={backToClaims} />
       {claim.status ? (
         <div className="overflow-hidden rounded-lg border bg-card">
           <div className="p-4 sm:p-6">
             <ClaimStops status={claim.status} raisedBy={claim.createdBy} />
           </div>
           {claim.status === CLAIM_STATUS.rejected ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-status-rejected-bg px-4 py-4 text-status-rejected sm:px-6">
-              <p className="min-w-0 font-medium break-words">
-                {claim.statusMessage || messages.claims.progress.rejected}
-              </p>
-              {claim.type ? (
-                <Button asChild className="min-h-touch">
-                  <Link
-                    href={ROUTES.correctClaim(claim.type, claim.uniqueName)}
-                    data-testid={TEST_IDS.claimCorrect}
-                  >
-                    {messages.claims.correct}
-                  </Link>
-                </Button>
-              ) : null}
-            </div>
+            <p className="bg-status-rejected-bg px-4 py-4 font-medium break-words text-status-rejected sm:px-6">
+              {claim.statusMessage || messages.claims.progress.rejected}
+            </p>
           ) : null}
         </div>
       ) : null}
@@ -110,7 +100,8 @@ function ClaimDetails({ scope, claimId }: { scope: Workspace; claimId: string })
               size="icon"
               data-testid={TEST_IDS.claimIdCopy}
               aria-label={text.copyId}
-              className="size-touch shrink-0"
+              // Reached with the keyboard, it stops below the bar and not under it.
+              className="size-touch shrink-0 scroll-mt-56"
               onClick={() => void copy(claim.uniqueName)}
             >
               <Copy aria-hidden />
@@ -136,43 +127,6 @@ function ClaimDetails({ scope, claimId }: { scope: Workspace; claimId: string })
         </h2>
         <ReceiptGallery company={scope.company} files={claim.receipts} />
       </section>
-      <div className="flex flex-wrap gap-3">
-        {claim.type && claim.status !== CLAIM_STATUS.rejected ? (
-          <Button asChild variant="outline" className="min-h-touch">
-            <Link
-              href={ROUTES.copyClaim(claim.type, claim.uniqueName)}
-              data-testid={TEST_IDS.claimCopy}
-            >
-              <Copy aria-hidden />
-              {text.copy}
-            </Link>
-          </Button>
-        ) : null}
-        {claim.status === CLAIM_STATUS.pending ? (
-          <Button
-            variant="outline"
-            className="min-h-touch"
-            data-testid={TEST_IDS.claimReminder}
-            onClick={() => void copy(reminder)}
-          >
-            <Bell aria-hidden />
-            {text.reminder}
-          </Button>
-        ) : null}
-        {claim.status === CLAIM_STATUS.pending ? (
-          <Button
-            variant="outline"
-            disabled
-            title={messages.plannedPage.withdrawHint}
-            data-testid={TEST_IDS.plannedWithdraw}
-            className="min-h-touch disabled:opacity-100"
-          >
-            {messages.plannedPage.withdraw}
-            <SoonBadge />
-          </Button>
-        ) : null}
-        {backToClaims}
-      </div>
     </div>
   );
 }

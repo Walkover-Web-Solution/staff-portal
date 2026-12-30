@@ -97,7 +97,7 @@ flowchart TD
 
 **Trigger:** the gate finds no company (first stop after sign-in), or the person taps "Switch company" or "Switch branch" in the menu or on the claims list. · **Outcome:** the session cookie names a company, and a branch when the company has more than one.
 
-1. `/companies` renders `src/features/companies/components/company-picker.tsx:CompanyPicker`. It loads `GET /api/companies` and shows `src/components/shared/selection-list.tsx:SelectionList`. From 6 rows up there is a search box; its text is the `q` query param.
+1. `/companies` renders `src/features/companies/components/company-picker.tsx:CompanyPicker`. It loads `GET /api/companies` and shows `src/components/shared/selection-list.tsx:SelectionList`. Companies are listed A to Z with a building icon (`src/features/companies/schema.ts:sortByName`, applied in `useCompanies`), here and in the side menu; branches keep the order Giddh sends. From 6 rows up there is a search box; its text is the `q` query param.
 2. A tap calls `PUT /api/companies/selected` with `{ uniqueName }`. The server accepts it only if it is in the user's own list, writes it into the cookie and clears the branch ([D12](decisions.md)).
 3. `src/features/companies/hooks.ts:useSelectCompany` puts the answer into the `session` query and pushes `/branches` when `needsBranch` is true (`branchCount > 1`), else `/petty-cash`.
 4. `/branches` renders `src/features/companies/components/branch-picker.tsx:BranchPicker`: `GET /api/branches`, tap, `PUT /api/branches/selected`, then `/petty-cash`.
@@ -147,7 +147,7 @@ flowchart TD
    `useClaimRecord` also asks `GET /api/claims/{claim}` for its lines and who changed it last. Giddh documents that call for admins (Q8), so the route answers `null` when Giddh refuses, and the screen then uses only what the list says ([D21](decisions.md)).
 3. The screen shows the claim's progress (sent, approver, Giddh books), the rejection reason, a short history, then transaction id (with copy), amount, type, date, account, created by and description.
 4. `src/features/claims/components/receipt-gallery.tsx:ReceiptGallery` shows thumbnails from `GET /api/companies/{company}/images/{file}`. A tap opens a viewer with previous and next.
-5. What can be done from here: **Correct and send again** on a rejected claim, **Raise again** on any other, and **Copy a reminder** (a text to send to the approver) on a waiting one. Comments and Withdraw are shown switched off, marked "Coming soon".
+5. What can be done from here is in one bar under the page title, `src/features/claims/components/claim-actions.tsx:ClaimActions`. It stays below the app header while the details scroll: **Correct and send again** on a rejected claim, **Raise again** on any other, and **Copy a reminder** (a text to send to the approver) on a waiting one. Comments and Withdraw are shown switched off, marked "Coming soon".
 
 **Edge cases:**
 

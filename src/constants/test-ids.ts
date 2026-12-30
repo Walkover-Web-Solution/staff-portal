@@ -45,6 +45,7 @@ export const TEST_IDS = {
   updates: "updates",
   updatesSeen: "updates-seen",
   claimHistory: "claim-history",
+  claimActions: "claim-actions",
   claimCopy: "claim-copy",
   claimReminder: "claim-reminder",
   claimAge: "claim-age",

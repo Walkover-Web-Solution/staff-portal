@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronRight, X } from "lucide-react";
+import { Building2, Check, ChevronRight, type LucideIcon, X } from "lucide-react";
 import { type Ref, useId, useState } from "react";
 
 import { QueryGate } from "@/components/shared/query-gate";
@@ -44,9 +44,10 @@ export function CurrentWorkspace({
     >
       <p
         data-testid={TEST_IDS.sideCompany}
-        className="text-lg leading-snug font-semibold break-words"
+        className="flex items-start gap-2 text-lg leading-snug font-semibold"
       >
-        {company.name}
+        <Building2 aria-hidden className="mt-0.5 size-5 shrink-0" />
+        <span className="min-w-0 break-words">{company.name}</span>
       </p>
       {branch ? <p className="text-sm break-words opacity-85">{branch.name}</p> : null}
       <button
@@ -124,6 +125,7 @@ function Companies({ current, onChosen }: ChoicesProps) {
       {(items) => (
         <Choices
           title={messages.sideMenu.companies}
+          icon={Building2}
           search={messages.companies.search}
           noMatch={messages.companies.noMatchTitle}
           items={items}
@@ -158,6 +160,8 @@ function Branches({ company, current, onChosen }: ChoicesProps & { company: stri
 
 type ChoiceListProps = {
   title: string;
+  /** Shown before every name. */
+  icon?: LucideIcon;
   search: string;
   noMatch: string;
   items: { uniqueName: string; name: string }[];
@@ -167,7 +171,16 @@ type ChoiceListProps = {
 };
 
 /** A list with a search box once it is long. */
-function Choices({ title, search, noMatch, items, current, disabled, onSelect }: ChoiceListProps) {
+function Choices({
+  title,
+  icon: Icon,
+  search,
+  noMatch,
+  items,
+  current,
+  disabled,
+  onSelect,
+}: ChoiceListProps) {
   const id = useId();
   const [term, setTerm] = useState("");
   const wanted = term.trim().toLocaleLowerCase();
@@ -214,6 +227,7 @@ function Choices({ title, search, noMatch, items, current, disabled, onSelect }:
                 )}
                 onClick={() => onSelect(uniqueName)}
               >
+                {Icon ? <Icon aria-hidden className="size-4 shrink-0" /> : null}
                 <span className="min-w-0 flex-1 break-words">{name}</span>
                 {isCurrent ? <Check aria-hidden className="size-4 shrink-0" /> : null}
               </button>

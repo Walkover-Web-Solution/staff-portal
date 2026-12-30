@@ -253,4 +253,10 @@ Found while writing the doc set on 2026-12-25. The entries above are left as wri
 
 **Checked:** 8 unit tests of the rule, and the whole script in 12 cases against a stand-in for Embarko on one machine, with the deployments of 2026-12-30 as Embarko listed them. **Not checked before the merge:** the workflow's new field and full checkout on GitHub, and Embarko's own refusal of an outdated base.
 
+## D23. Request actions stay in view, and companies are listed A to Z (2026-12-30)
+
+- **Asked for:** "The action button always visible no need to scroll", with the buttons at the top, and "Add icon left side of company name and company name must be sort in a-z order from UI".
+- **Actions.** All the buttons of a request, "Correct and send again" included, are in one bar that sticks below the app header. On a phone it has two columns, so it takes two rows at most. A bar at the bottom, as other screens have on a phone, was not chosen because the owner asked for the top.
+- **Companies.** Sorted in the browser, so a list saved for offline use is in order too. The case of a letter does not matter, and "Plan 2" comes before "Plan 10". Branches are left in Giddh's order: they were not asked for.
+
 <!-- verify:ignore-end -->

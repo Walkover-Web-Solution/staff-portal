@@ -221,6 +221,7 @@ export const en = {
     view: "See it",
   },
   claimDetails: {
+    actions: "Actions for this request",
     copy: "Raise again",
     reminder: "Copy a reminder",
     reminderText:
