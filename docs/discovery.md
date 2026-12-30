@@ -301,7 +301,7 @@ Giddh's production docs (`https://giddh.com/api/llms.txt`) now document the two 
 - **Q16:** the docs' own sample response shows the payment mode not stored, so this looks intended. Still worth confirming with the backend team.
 - **Q20 (new):** the docs' body uses `attachedFiles`; the mobile app and our live test use `attachedFileUniqueNames`, which stored the file. Which one is the supported key?
 - **Q21 (new):** `client-report` can include other people's claims on shared accounts. Should the list mark those, or is "Created by" in details enough?
-- **Still open:** Q6 (rejected amounts in the chart total), Q7 (other receipt file types), Q8 (details from a link), S1 (chat widget id), Google sign-in (needs a client id whose allowed origins include this site). **Update 2026-12-25:** Google sign-in is built (D19); the client id is still to be chosen and set.
+- **Still open:** Q6 (rejected amounts in the chart total), Q7 (other receipt file types), Q8 (details from a link), S1 (chat widget id), Google sign-in (needs a client id whose allowed origins include this site). **Update 2026-12-25:** Google sign-in is built (D19); the client id is still to be chosen and set. **Update 2026-12-30:** it is set to Giddh's test client id (D24); the live address still has to be allowed in Google Cloud.
 
 ## 11. Live end-to-end test and gap report (2026-12-25)
 

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { COOKIE } from "../src/constants/cookies";
+import { GOOGLE_SIGN_IN } from "../src/constants/google";
 import { API_ROUTES, LOGIN_REASON, ROUTES } from "../src/constants/routes";
 import { TEST_IDS } from "../src/constants/test-ids";
 import { SERVICE_WORKER_URL } from "../src/lib/pwa/config";
@@ -23,6 +24,38 @@ test("sign-in offers Google when a client id is set", async ({ page }) => {
   await page.goto(ROUTES.login);
   await expect(page.getByTestId(TEST_IDS.googleLoginButton)).toBeVisible();
   await expect(page.getByTestId(TEST_IDS.otpLoginButton)).toBeVisible();
+});
+
+test.describe("after a Google sign-in", () => {
+  // Requests must reach the stand-ins below, not the service worker.
+  test.use({ serviceWorkers: "block" });
+
+  test("sign-in shows the account that was used last, after a reload too", async ({ page }) => {
+    test.skip(!test.info().config.metadata.googleSignIn, "GOOGLE_CLIENT_ID is not set");
+    const account = { name: "Asha Verma", email: "asha@example.com" };
+    // Stand-ins for Google's script and our route: no real account is used.
+    await page.route(GOOGLE_SIGN_IN.scriptUrl, (route) =>
+      route.fulfill({
+        contentType: "text/javascript",
+        body: `window.google = { accounts: { oauth2: { initTokenClient: (options) => ({
+          requestAccessToken: () => options.callback({ access_token: "stand-in" }),
+        }) } } };`,
+      }),
+    );
+    await page.route(`**${API_ROUTES.googleLogin}`, (route) =>
+      route.fulfill({ json: { next: "home", account } }),
+    );
+    await page.goto(ROUTES.login);
+    await page.getByTestId(TEST_IDS.googleLoginButton).click();
+
+    // No session came with the stand-in answer, so the app is back at sign-in.
+    const lastAccount = page.getByTestId(TEST_IDS.googleAccountButton);
+    await expect(lastAccount).toContainText(account.name);
+    await page.reload();
+    await expect(lastAccount).toContainText(account.email);
+    await expect(page.getByTestId(TEST_IDS.googleUseAnother)).toBeVisible();
+    await expect(page.getByTestId(TEST_IDS.googleLoginButton)).toHaveCount(0);
+  });
 });
 
 test("the code page needs a sign-in in progress", async ({ page }) => {
