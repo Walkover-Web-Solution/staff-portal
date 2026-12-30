@@ -65,12 +65,18 @@ first brief. The owner asked for it on 2026-12-25, with offline use, themes, the
 button and remembered state ([D15](decisions.md)), and for Tab to stay inside the app
 ([D17](decisions.md)). These go beyond the mobile app on purpose.
 
+On 2026-12-29 the owner put a wider version live, and on 2026-12-30 asked for it to be the
+code in git ([D21](decisions.md)): a side menu, search, sorting and download of the list,
+correcting or repeating a claim, and **previews** of later request types (invoice, bill,
+proforma, inventory, cash advance and others), each marked "Coming soon".
+
 ## Future Direction
 
 **Proposal, not built:** V2 turns the claim into one of many entry types. The shape is
 sketched in `src/entries/` and `src/lib/api/entry-requests.ts`. The Giddh endpoints it
-needs do not exist yet (Q15 in [discovery.md](discovery.md)). Do not build V2 screens or
-fake those endpoints.
+needs do not exist yet (Q15 in [discovery.md](discovery.md)). The previews under
+`/coming-soon` show how some of it will look, with every field switched off ([D21](decisions.md)).
+Do not make them work, or fake those endpoints, before Giddh has the calls.
 
 ## How to judge a request
 

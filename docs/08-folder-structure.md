@@ -28,8 +28,10 @@ staff-portal/
 │   │   └── globals.css       # design tokens and the only stylesheet
 │   ├── features/             # one folder per feature
 │   │   ├── auth/             # sign-in calls, MSG91 widget, log-out, forget-user
-│   │   ├── claims/           # list, filters, create, drafts, outbox, receipts
-│   │   ├── companies/        # session hook, company and branch pickers, menu, WorkspaceGate
+│   │   ├── claims/       # list, filters, search, export, create, drafts, outbox, receipts
+│   │   ├── companies/    # session hook, company and branch pickers and switcher, Account, WorkspaceGate
+│   │   ├── navigation/   # side menu and what it offers
+│   │   ├── planned/      # previews of parts that do not work yet
 │   │   └── preferences/      # theme
 │   ├── components/
 │   │   ├── ui/               # shadcn primitives (button, dialog, input, ...)
@@ -38,7 +40,7 @@ staff-portal/
 │   ├── lib/                  # code with no feature knowledge
 │   │   ├── api/              # apiClient, giddhRequest, withSession, errors, query client, persistence
 │   │   ├── auth/             # sealed session cookie, renewal, login response, two-factor cookie
-│   │   ├── files/            # image type sniffing, image shrinking
+│   │   ├── files/        # image type sniffing, image shrinking, saving a text file
 │   │   ├── formatters/       # currency, dates, date ranges
 │   │   ├── keyboard/         # focus loop (Tab), roving (arrow keys)
 │   │   ├── pwa/              # install prompt, online status, offline page saving, cache names
@@ -47,7 +49,7 @@ staff-portal/
 │   ├── entries/              # entry-type registry and types (V2-ready)
 │   ├── config/               # app.ts (numbers), brand.ts, env.ts, otp-widget.ts
 │   ├── constants/            # one file per topic: routes, query-keys, storage-keys, ...
-│   ├── messages/             # en.ts holds all user-facing text; index.ts exports it
+│   ├── messages/         # en.ts holds all user-facing text (planned.ts: the previews); index.ts exports it
 │   ├── types/                # api.ts: Giddh envelope and our error shape
 │   ├── test/                 # memory-idb.ts, an IndexedDB stand-in for unit tests
 │   └── proxy.ts              # request gate: is there a session cookie at all?

@@ -61,6 +61,7 @@ test("the BFF refuses calls without a session", async ({ request }) => {
     API_ROUTES.companies,
     API_ROUTES.branches,
     API_ROUTES.claims,
+    API_ROUTES.claim("any-claim"),
     API_ROUTES.financialYears,
     API_ROUTES.paymentModes,
     API_ROUTES.accounts,
@@ -73,7 +74,13 @@ test("the BFF refuses calls without a session", async ({ request }) => {
 });
 
 test("new claim and claim pages need a sign-in", async ({ page }) => {
-  for (const path of [ROUTES.chooseClaimType, ROUTES.newClaim("expense"), ROUTES.claim("abc")]) {
+  const paths = [
+    ROUTES.chooseClaimType,
+    ROUTES.newClaim("expense"),
+    ROUTES.claim("abc"),
+    ROUTES.planned("invoice"),
+  ];
+  for (const path of paths) {
     await page.goto(path);
     await expect(page).toHaveURL(new RegExp(`${ROUTES.login}$`));
   }
