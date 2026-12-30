@@ -7,12 +7,15 @@
  *   node scripts/deploy-embarko.mjs             deploy; needs EMBARKO_DEPLOY_TOKEN
  *
  * It packages the commit, not the folder: files that are not committed never
- * leave the machine.
+ * leave the machine. It stops when the version that is live did not come from git
+ * (D22), unless REPLACE_LIVE_VERSION names that version.
  */
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+
+import { checkLiveVersion, WORKFLOW_AGENT } from "./live-version.mjs";
 
 const EMBARKO_API = "https://ship.embarko.ai";
 const APP_NAME = "staff-portal";
@@ -20,7 +23,9 @@ const LIVE_URL = "https://staff.giddh.com";
 const LIVE_CHECK_PATH = "/login";
 const MAIN_REF = "refs/heads/main";
 const TOKEN_ENV = "EMBARKO_DEPLOY_TOKEN";
+const REPLACE_ENV = "REPLACE_LIVE_VERSION";
 const DASHBOARD_URL = "https://embarko.ai/app";
+const HTTP_OK = 200;
 const HTTP_CONFLICT = 409;
 const CURL_TIMED_OUT = 28;
 const STATUS_ERRORS_ALLOWED = 5;
@@ -35,6 +40,7 @@ const BUILD_LIMIT_MS = 15 * 60_000;
 const REQUEST_LIMIT_MS = 30_000;
 const UPLOAD_LIMIT_SECONDS = "180";
 const LIVE_CHECK_TRIES = 6;
+const LIST_TRIES = 3;
 const NOTE_MAX_LENGTH = 300;
 
 const dryRun = process.argv.includes("--dry-run");
@@ -89,8 +95,55 @@ async function embarko(pathname, token) {
   return { status: response.status, body };
 }
 
+/** Embarko's deployments, newest first. No answer means no deploy: it can't be checked then. */
+async function readDeployments(token) {
+  let problem = "";
+  for (let attempt = 1; attempt <= LIST_TRIES; attempt += 1) {
+    if (attempt > 1) await wait(POLL_EVERY_MS);
+    try {
+      const { status, body } = await embarko(`/api/apps/${APP_NAME}/deployments`, token);
+      if (status === HTTP_OK && Array.isArray(body.deployments)) return body.deployments;
+      problem = `HTTP ${status}`;
+      if (status < 500) break;
+    } catch (error) {
+      problem = error.name;
+    }
+  }
+  return stop(`could not read what is live on Embarko (${problem}). Nothing was uploaded.`);
+}
+
+/** Is this commit the one being deployed, or an earlier one it is built on? */
+function isIncluded(shortSha) {
+  try {
+    execFileSync("git", ["merge-base", "--is-ancestor", `${shortSha}^{commit}`, "HEAD"], {
+      stdio: "ignore",
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Stops unless the live version may be replaced. Answers its deployment id. */
+async function mayReplaceLive(token) {
+  const agreed = (process.env[REPLACE_ENV] ?? "").trim();
+  const { live, problem, replaced } = checkLiveVersion(
+    await readDeployments(token),
+    isIncluded,
+    agreed,
+  );
+  if (problem) {
+    stop(
+      `${problem}. Nothing was uploaded, and the live site is unchanged. Bring the live code ` +
+        `into git first (docs/20-deployment.md, "When the live version is not in git").`,
+    );
+  }
+  if (replaced) console.log(`::warning::Replacing ${live.version}, as asked for this run.`);
+  return live.id;
+}
+
 /** curl, as the hand deploys did. The key goes in a private file, not on the command line. */
-function upload(archivePath, workDir, token, version, note) {
+function upload(archivePath, workDir, token, version, note, base) {
   const headerFile = path.join(workDir, "headers");
   writeFileSync(headerFile, `Authorization: Bearer ${token}\n`, { mode: 0o600 });
   let raw;
@@ -110,11 +163,14 @@ function upload(archivePath, workDir, token, version, note) {
         "--header",
         `X-App-Name: ${APP_NAME}`,
         "--header",
-        `X-Agent-Name: ${process.env.GITHUB_ACTIONS ? "github-actions" : "deploy-script"}`,
+        `X-Agent-Name: ${process.env.GITHUB_ACTIONS ? WORKFLOW_AGENT : "deploy-script"}`,
         "--header",
         `X-App-Version: ${version}`,
         "--header",
         `X-Deploy-Note: ${note}`,
+        "--header",
+        // Embarko refuses the upload (409) if something else went live since it was checked.
+        `X-Base-Deployment: ${base}`,
         "--form",
         `source=@${archivePath}`,
         "--write-out",
@@ -233,7 +289,8 @@ try {
       );
     }
 
-    const sent = upload(archivePath, workDir, token, version, note);
+    const base = await mayReplaceLive(token);
+    const sent = upload(archivePath, workDir, token, version, note, base);
     if (sent.status < 200 || sent.status > 299 || !sent.body.app?.deploymentId) {
       const { code, error } = sent.body;
       // The run log of a public repository is public, and a "someone else put a newer
