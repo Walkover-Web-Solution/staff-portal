@@ -9,7 +9,7 @@ import { ROUTES } from "@/constants/routes";
 import type { PublicSession } from "@/lib/auth/session-schema";
 
 import { companiesApi } from "./api";
-import { needsBranch } from "./schema";
+import { needsBranch, sortByName } from "./schema";
 
 /**
  * Who is signed in, and the selected company and branch.
@@ -25,10 +25,12 @@ export function useSession({ enabled = true }: { enabled?: boolean } = {}) {
   });
 }
 
+/** Sorted here and not on the server, so a list saved on the device is in order too. */
 export function useCompanies() {
   return useQuery({
     queryKey: QUERY_KEYS.companies,
     queryFn: ({ signal }) => companiesApi.companies(signal),
+    select: sortByName,
   });
 }
 

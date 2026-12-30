@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Search, X } from "lucide-react";
+import { ChevronRight, type LucideIcon, Search, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
@@ -19,6 +19,8 @@ type SelectionListProps = {
   /** Names the list for screen readers. */
   label: string;
   items: SelectionItem[];
+  /** Shown before every name. */
+  icon?: LucideIcon;
   currentId?: string;
   /** Disables the list while a choice is being saved. */
   disabled?: boolean;
@@ -36,6 +38,7 @@ const matches = (name: string, search: string) =>
 export function SelectionList({
   label,
   items,
+  icon: Icon,
   currentId,
   disabled = false,
   onSelect,
@@ -120,6 +123,9 @@ export function SelectionList({
                   onClick={() => onSelect(uniqueName)}
                   className="flex min-h-touch w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
                 >
+                  {Icon ? (
+                    <Icon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+                  ) : null}
                   <span className="min-w-0 flex-1 font-medium break-words">{name}</span>
                   {isCurrent ? (
                     <span className="text-sm text-muted-foreground">

@@ -30,7 +30,7 @@ export function ReceiptGallery({ company, files }: ReceiptGalleryProps) {
               {...ROVING_ITEM}
               data-testid={TEST_IDS.claimReceiptThumb}
               aria-label={formatMessage(text.openReceipt, numbers(index))}
-              className="block size-20 overflow-hidden rounded-lg border focus-visible:outline-2 focus-visible:outline-ring"
+              className="block size-20 scroll-mt-56 overflow-hidden rounded-lg border focus-visible:outline-2 focus-visible:outline-ring"
               onClick={() => setOpen(index)}
             >
               <ReceiptImage

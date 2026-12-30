@@ -1,5 +1,7 @@
 "use client";
 
+import { Building2 } from "lucide-react";
+
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { QueryGate } from "@/components/shared/query-gate";
@@ -25,6 +27,7 @@ export function CompanyPicker() {
           <SelectionList
             label={messages.companies.title}
             items={items}
+            icon={Building2}
             currentId={session.data?.company?.uniqueName}
             disabled={select.isPending}
             onSelect={(uniqueName) => select.mutate(uniqueName)}

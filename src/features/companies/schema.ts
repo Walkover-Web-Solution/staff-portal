@@ -29,6 +29,13 @@ export function parseCompanies(body: unknown): Company[] {
   }));
 }
 
+/** A to Z whatever the case, and "Plan 2" before "Plan 10". Giddh's own order means nothing to a person. */
+export function sortByName<T extends { name: string }>(items: T[]): T[] {
+  return [...items].sort((a, b) =>
+    a.name.trim().localeCompare(b.name.trim(), undefined, { sensitivity: "base", numeric: true }),
+  );
+}
+
 export function parseBranches(body: unknown): Branch[] {
   return giddhBranchesSchema
     .parse(body ?? [])

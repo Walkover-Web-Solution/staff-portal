@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -79,6 +79,18 @@ describe("SideMenu", () => {
     expect(push).toHaveBeenCalledWith(ROUTES.pettyCash);
     expect(screen.getByTestId(TEST_IDS.switchCompany)).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByTestId(TEST_IDS.switchOption)).not.toBeInTheDocument();
+  });
+
+  it("lists companies A to Z, whatever order Giddh sends", async () => {
+    get.mockResolvedValue([beta, { uniqueName: "z", name: "zeta", branchCount: 1 }, acme]);
+    const person = show();
+    await person.click(screen.getByTestId(TEST_IDS.switchCompany));
+    const list = await screen.findByRole("list", { name: messages.sideMenu.companies });
+    expect(
+      within(list)
+        .getAllByRole("button")
+        .map((item) => item.textContent),
+    ).toEqual(["Acme", "Beta Foods", "zeta"]);
   });
 
   it("covers the menu while open, and gives the keyboard back when closed", async () => {
