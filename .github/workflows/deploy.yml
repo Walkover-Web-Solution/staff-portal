@@ -8,6 +8,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      replace_live_version:
+        description: "Only when the deploy stopped because the live version is not in git: the Embarko version to replace, such as v18"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -38,6 +43,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # All commits: the script checks that the live version is one this commit is built on.
+          fetch-depth: 0
       # Checked here as well as in the script: this file always comes from `main`,
       # the script comes from the commit being deployed.
       - name: Stop unless this is the newest commit on main
@@ -48,4 +55,6 @@ jobs:
       - name: Package, upload and wait until live
         env:
           EMBARKO_DEPLOY_TOKEN: ${{ secrets.EMBARKO_DEPLOY_TOKEN }}
+          # Empty after a merge: only a person starting the run by hand can fill it in.
+          REPLACE_LIVE_VERSION: ${{ inputs.replace_live_version }}
         run: node scripts/deploy-embarko.mjs

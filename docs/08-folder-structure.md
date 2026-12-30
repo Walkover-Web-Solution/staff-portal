@@ -54,7 +54,7 @@ staff-portal/
 │   ├── test/                 # memory-idb.ts, an IndexedDB stand-in for unit tests
 │   └── proxy.ts              # request gate: is there a session cookie at all?
 ├── e2e/                      # Playwright smoke tests
-├── scripts/                  # build-sw.mjs, run after next build; deploy-embarko.mjs, run by the Deploy workflow
+├── scripts/                  # build-sw.mjs, run after next build; deploy-embarko.mjs, run by the Deploy workflow, with live-version.mjs
 ├── public/                   # icons/ (app icon, see 10-design-system.md); sw.js is generated here and git-ignored
 └── docs/                     # source of truth for architecture (YOU ARE HERE)
 ```

@@ -239,6 +239,18 @@ Found while writing the doc set on 2026-12-25. The entries above are left as wri
 - **One more Giddh call.** `GET /api/claims/{claim}` reads one claim in full. Giddh documents it for admins and access for a plain employee is still unverified (Q8), so a refusal is answered with `null` and never ends the session.
 - **What it drops from the version before.** The "New claim" button on the list, the Today and Yesterday buttons on the date, the "Expense or income?" page as a step, the status row on claim details, the logo mark with the app name in the header, and the company bar above the list. Which of these come back is the owner's choice.
 - **The reasons** behind the individual design choices were not recorded when v14 to v16 were made. They are not guessed here.
-- **Still true from D20:** a merge replaces whatever is live, so an upload from the dashboard is lost at the next merge unless it is in git first.
+- **Still true from D20 at that point:** a merge replaces whatever is live. D22 changes this.
+
+## D22. A deploy never replaces a version that is not in git (2026-12-30)
+
+- **Why.** A deploy replaced v16, an upload from the Embarko dashboard that was in no commit (D21). It could be restored only because Embarko still had it.
+- **Choice.** Before uploading, `scripts/deploy-embarko.mjs` reads the live version from Embarko and goes on only when the Deploy workflow put it there from a commit that is part of the one being deployed. The rule is `scripts/live-version.mjs:checkLiveVersion`. If Embarko does not answer, nothing is deployed.
+- **Rollbacks and restarts.** Embarko lists each as a new deployment with another agent name, the version label of the upload it runs again, and `hasSource: false`. Its docs do not define that field; the meaning is read from the app's own list. If it is wrong, the deploy stops, which is the safe side.
+- **A person can still replace it,** by naming the live version in "Run workflow". It is a name and not a tick box, so a yes for v18 can't replace a v20 that went live since. A merge can never do it.
+- **The live id is sent as `X-Base-Deployment`,** so Embarko refuses the upload when something else goes live between the check and the upload. This is the check D20 gave up.
+- **Given up.** After a dashboard upload, merges stop reaching the live site until someone acts. The red run is the signal.
+- **Not covered.** Someone who uploads with the workflow's agent name and a label like its own passes the check. It guards against accidents, not against a person who holds the key.
+
+**Checked:** 8 unit tests of the rule, and the whole script in 12 cases against a stand-in for Embarko on one machine, with the deployments of 2026-12-30 as Embarko listed them. **Not checked before the merge:** the workflow's new field and full checkout on GitHub, and Embarko's own refusal of an outdated base.
 
 <!-- verify:ignore-end -->

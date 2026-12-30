@@ -71,26 +71,37 @@ CI never calls Giddh. What the tests do and do not cover is in [19-testing.md](1
 
 `.github/workflows/deploy.yml` puts `main` live by itself ([D20](decisions.md)). Embarko has no GitHub link of its own; its documented way is a workflow that calls its deploy API, and this is that workflow.
 
-| Step | What happens                                                                                                                                                 | Where                                      |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| 1    | A pull request is merged into `main`. CI runs again on `main`                                                                                                | `.github/workflows/ci.yml`                 |
-| 2    | When that run passes, the Deploy workflow starts. A failed or cancelled CI run deploys nothing                                                               | `.github/workflows/deploy.yml`             |
-| 3    | The script packages the commit with `git archive`: committed files only, without `.claude`, `.github`, `.husky`, `.mcp.json`, `docs`, `e2e` and any env file | `scripts/deploy-embarko.mjs:packageCommit` |
-| 4    | It stops if the package holds a file that looks secret, or if the commit is no longer the newest on `main`                                                   | `scripts/deploy-embarko.mjs`               |
-| 5    | It uploads the package to Embarko with the deploy key. Embarko installs, builds and starts the app                                                           | `scripts/deploy-embarko.mjs:upload`        |
-| 6    | It asks Embarko every 10 seconds, for up to 15 minutes, until that deployment is live or has failed, then checks that the sign-in page answers               | `scripts/deploy-embarko.mjs:waitUntilLive` |
+| Step | What happens                                                                                                                                                 | Where                                       |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| 1    | A pull request is merged into `main`. CI runs again on `main`                                                                                                | `.github/workflows/ci.yml`                  |
+| 2    | When that run passes, the Deploy workflow starts. A failed or cancelled CI run deploys nothing                                                               | `.github/workflows/deploy.yml`              |
+| 3    | The script packages the commit with `git archive`: committed files only, without `.claude`, `.github`, `.husky`, `.mcp.json`, `docs`, `e2e` and any env file | `scripts/deploy-embarko.mjs:packageCommit`  |
+| 4    | It stops if the package holds a file that looks secret, or if the commit is no longer the newest on `main`                                                   | `scripts/deploy-embarko.mjs`                |
+| 5    | It reads what is live on Embarko and stops unless the workflow put that version live from a commit this one is built on ([D22](decisions.md))                | `scripts/live-version.mjs:checkLiveVersion` |
+| 6    | It uploads the package to Embarko with the deploy key. Embarko installs, builds and starts the app                                                           | `scripts/deploy-embarko.mjs:upload`         |
+| 7    | It asks Embarko every 10 seconds, for up to 15 minutes, until that deployment is live or has failed, then checks that the sign-in page answers               | `scripts/deploy-embarko.mjs:waitUntilLive`  |
 
 - **Time.** About five to eight minutes from merge to live: CI on `main`, then Embarko's build, which took four to five minutes in the hand deploys of 2026-12-25.
 - **Where to look.** The repository's Actions tab, workflow "Deploy". The run's summary says which commit went live as which Embarko version. Each deploy also shows under the `live` environment on GitHub.
 - **If it fails**, the run is red and says why. The version that was live before keeps serving: Embarko switches only after a good build.
 - **Two merges close together** deploy once, with the newer commit: CI cancels its older run on `main`, and the script refuses a commit that is not the newest.
 - **The deploy note** on Embarko is the pull request's title and number, taken from the merge commit.
-- **Deploy without a merge:** Actions → Deploy → "Run workflow" on `main`. It deploys the newest commit on `main` the same way. On any other branch the run does nothing.
+- **Deploy without a merge:** Actions → Deploy → "Run workflow" on `main`. It deploys the newest commit on `main` the same way. On any other branch the run does nothing. Leave the version field empty; it is only for the case below.
 - **Try the packaging without uploading:** `node scripts/deploy-embarko.mjs --dry-run`.
 - `embarko.json` holds the app's id under `appId` (commit `6e07535`). The script addresses the app by its name, `staff-portal`.
 
 > [!WARNING]
-> Do not upload from a laptop. A hand upload is not tied to a commit on `main`, and the next merge replaces it without a warning, because the workflow does not tell Embarko which live version it was built on. `.embarko-base`, which the hand deploys used for that, is still git-ignored and no longer read by anything. <!-- verify:ignore -->
+> Do not upload from a laptop or from the Embarko dashboard. Such a version is not tied to a commit on `main`, so every deploy after it stops until its code is in git (next section). `.embarko-base`, which the hand deploys used, is still git-ignored and no longer read by anything. <!-- verify:ignore -->
+
+### When the live version is not in git
+
+The Deploy run is red and says "the live version, v…, was not deployed from git". Nothing was uploaded and the live site is unchanged. The live version may be the only copy of someone's work, so save it first:
+
+1. Download that version's code from Embarko. A version brought back with a rollback has no code of its own: take the upload it came from, which has the same version label in the deployments list.
+2. Put its files on a branch from `main`. The package leaves out `docs/`, `e2e/`, `.github/` and the rest of `LEFT_OUT` in `scripts/deploy-embarko.mjs`, so keep git's own copies of those. Open a pull request and merge it, as [D21](decisions.md) did.
+3. That merge's own deploy stops too, because the upload is still live. Start it by hand: Actions → Deploy → "Run workflow" on `main`, with the live version's name, such as `v18`, in the field.
+
+The field works only for the version that is live at that moment, and only for that run. Filling it in throws the live version away when its code is not in git, so it needs the maintainer's yes. A rollback to a version the workflow deployed is recognised and does not stop the next deploy.
 
 **The deploy key.** The workflow reads the secret `EMBARKO_DEPLOY_TOKEN`. It is an Embarko key whose owner can edit the app `staff-portal`. Keep it as a secret of the environment `live` (GitHub → Settings → Environments → `live`), and set that environment's deployment branches to `main` only: then no workflow on another branch can read it. A repository-wide secret of the same name also works, but every branch's workflows can read it. Without the secret the Deploy run fails with "EMBARKO_DEPLOY_TOKEN is not set" and nothing is uploaded. Rules for the key: [13-security.md](13-security.md).
 
