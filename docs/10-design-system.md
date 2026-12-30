@@ -92,7 +92,7 @@ mark. The source is `public/icons/icon.svg`, taken from Walkover's logo library
 | Install prompt, home screen, Android splash screen   | `public/icons/icon-192.png`, `public/icons/icon-512.png`         | `src/app/manifest.ts`                            |
 | Android adaptive icon (the phone cuts it to a shape) | `public/icons/maskable-192.png`, `public/icons/maskable-512.png` | `src/app/manifest.ts`                            |
 | iPhone and iPad home screen                          | `public/icons/apple-touch-icon.png` (180 px)                     | `src/app/layout.tsx`                             |
-| Header, sign-in pages, offline page                  | `public/icons/icon.svg`                                          | `src/components/shared/brand-logo.tsx:BrandLogo` |
+| Sign-in pages, offline page                          | `public/icons/icon.svg`                                          | `src/components/shared/brand-logo.tsx:BrandLogo` |
 
 - **In the app, use `BrandLogo`.** It reads `logoSrc` from `src/config/brand.ts:GIDDH_BRAND`, so a white-label tenant shows its own mark ([D6](decisions.md)). It is decorative: it always sits beside the app name or a page title, so it has no text of its own.
 - **Maskable icons are the same picture.** The mark stays inside the middle 80% that every phone shape keeps, and the square has no see-through corners. `src/app/manifest.test.ts` checks the sizes and the corners.
@@ -185,7 +185,7 @@ the app's own building blocks.
 | `AlertDialog` and parts (`alert-dialog.tsx`) | Modal that needs an answer                                                                                        | Use it through `ConfirmDialog`, not directly                                                                               |
 | `Skeleton` (`skeleton.tsx`)                  | Pulsing grey block                                                                                                | Use it through `LoadingState`                                                                                              |
 | `Toaster` (`sonner.tsx`)                     | Toast host, mounted once in `AppProviders`                                                                        | Call `toast` from `sonner`. Never mount a second host                                                                      |
-| `Badge`, `Card` (`badge.tsx`, `card.tsx`)    | shadcn defaults                                                                                                   | Nothing imports them at HEAD. Statuses use `StatusBadge`                                                                   |
+| `Badge`, `Card` (`badge.tsx`, `card.tsx`)    | shadcn defaults                                                                                                   | `Badge` is used by `SoonBadge`; nothing imports `Card`                                                                     |
 
 ### `src/components/shared/`
 
@@ -200,20 +200,22 @@ the app's own building blocks.
 | `LoadingState` (`loading-state.tsx`)     | Skeleton rows with a spoken "Loading…"                                                                                                                  | While data loads, and before hydration                                            |
 | `ConfirmDialog` (`confirm-dialog.tsx`)   | Trigger, title, description, confirm label, `destructive` flag                                                                                          | Before anything that loses work: log out, discard, remove                         |
 | `FieldError` (`field-error.tsx`)         | A field's error line; renders nothing without a message                                                                                                 | Under a field, linked with `aria-describedby`                                     |
-| `StatusBadge` (`status-badge.tsx`)       | Status colour plus the status in words                                                                                                                  | Claim status. Never colour alone                                                  |
+| `SoonBadge` (`soon-badge.tsx`)           | "Coming soon"                                                                                                                                           | Beside anything shown that does not work yet                                      |
+| `NarrowPage` (`narrow-page.tsx`)         | Keeps content at a reading width (`max-w-2xl`)                                                                                                          | Lists to choose from, claim details                                               |
+| `BrandWordmark` (`brand-wordmark.tsx`)   | The brand's name as drawn in its logo, in the text colour around it                                                                                     | The signed-in header                                                              |
 | `AmountText` (`amount-text.tsx`)         | Formatted amount with lined-up digits                                                                                                                   | Every money value                                                                 |
-| `BrandLogo` (`brand-logo.tsx`)           | The brand's mark from `BrandConfig`, beside the app name or a page title                                                                                | Header, sign-in pages, offline page                                               |
+| `BrandLogo` (`brand-logo.tsx`)           | The brand's mark from `BrandConfig`, beside the app name or a page title                                                                                | Sign-in pages, offline page                                                       |
 | `InstallButton` (`install-button.tsx`)   | "Install app", or the Add to Home Screen steps in a dialog on iPhone and iPad; hidden once installed                                                    | Already placed in both layouts                                                    |
 | `OfflineBanner` (`offline-banner.tsx`)   | Line across the top while offline                                                                                                                       | Already mounted in `AppProviders`                                                 |
 
-Dialogs built from these: the menu (`AppMenu`), the account picker
+Dialogs built from these: Account (`AppMenu`), the side menu in a narrow window (`SideMenuButton`), the account picker
 (`src/features/claims/components/account-picker.tsx`), the camera
 (`src/features/claims/components/camera-dialog.tsx`), the receipt viewer
 (`src/features/claims/components/receipt-gallery.tsx`) and the install steps.
 
 A page is always the same shape: `PageHeader`, then one screen component from
-`src/features/`. The signed-in shell (`src/app/(app)/layout.tsx`) is a sticky header and a
-`max-w-2xl` column; the sign-in and offline pages use a `max-w-md` column.
+`src/features/`. The signed-in shell (`src/app/(app)/layout.tsx`) is a sticky header, the
+side menu beside the page from `lg` up, and a column of at most `max-w-6xl` (`NarrowPage` narrows it); the sign-in and offline pages use a `max-w-md` column.
 
 ## Keyboard
 
@@ -250,11 +252,11 @@ are skipped. Typing fields inside the container keep their own arrow keys. It do
 change the Tab order: every item stays a Tab stop unless the component sets `tabIndex`
 itself. Only `ThemePicker` does, as a radio group.
 
-| Direction    | Used by                                                                         |
-| ------------ | ------------------------------------------------------------------------------- |
-| `vertical`   | `SelectionList`, `ClaimsList`, `ClaimTypeList`, `AccountPicker`, the menu links |
-| `horizontal` | `StatusFilter`                                                                  |
-| `both`       | `ThemePicker`, receipt thumbnails                                               |
+| Direction    | Used by                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------- |
+| `vertical`   | `SelectionList`, `ClaimsList`, `AccountPicker`, the side menu and its company and branch lists |
+| `horizontal` | `StatusFilter`                                                                                 |
+| `both`       | `ThemePicker`, receipt thumbnails                                                              |
 
 What a new piece must do:
 
@@ -279,7 +281,7 @@ What a new piece must do:
 
 | Rule followed                      | How                                                                                                                                                                 | Example                                                           |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Phone first                        | Classes without a prefix are the phone layout; `sm:` adjusts for wider screens. It is the only breakpoint feature code uses                                         | `PageHeader`, `src/features/claims/components/new-claim-form.tsx` |
+| Phone first                        | Classes without a prefix are the phone layout; `sm:` adjusts for wider screens, and `lg:` adds the side menu and the second column of the form                      | `PageHeader`, `src/features/claims/components/new-claim-form.tsx` |
 | Touch size                         | `min-h-touch` on buttons, fields and rows; `size-touch` on icon-only buttons                                                                                        | 2.75rem from `--touch-target`                                     |
 | Safe areas                         | The viewport is `viewportFit: "cover"`. The header pads by the top inset, bottom bars by the bottom inset, and `main` leaves room for the bar on phones             | `src/app/layout.tsx`, `src/app/(app)/layout.tsx`, `PageHeader`    |
 | Nothing scrolls sideways           | Status choices scroll inside their own row; long text wraps                                                                                                         | `StatusFilter`                                                    |
@@ -287,7 +289,7 @@ What a new piece must do:
 | Every field has a label            | `Label` with `htmlFor` and an id from `useId`; a search box may hide its label with `sr-only`                                                                       | `PeriodFilter`, `SelectionList`                                   |
 | Icon-only buttons have a name      | `aria-label` from `messages`; the icon is `aria-hidden`                                                                                                             | Refresh, copy email, remove item                                  |
 | Errors are announced               | `FieldError` with `aria-invalid` and `aria-describedby`; `role="alert"` for errors, `role="status"` for loading and offline notes                                   | `LineItemsField`, `ErrorState`, `LoadingState`                    |
-| Colour is never the only signal    | Badges and the chart legend say the status in words                                                                                                                 | `StatusBadge`, `SpendingChart`                                    |
+| Colour is never the only signal    | Badges and the chart legend say the status in words                                                                                                                 | `ClaimProgress`, `SpendingChart`                                  |
 | Real elements                      | `ul` and `li` for lists, `dl` for details, `fieldset` and `legend` for field groups, the browser's own select and date field                                        | `ClaimDetails`, `ReceiptsField`                                   |
 | A link that leaves the app says so | Hidden text "(opens in a new tab)"                                                                                                                                  | Menu, "Schedule a meeting"                                        |
 | Test ids                           | Every control and every shared block has a `data-testid` from `src/constants/test-ids.ts:TEST_IDS`. Families are functions, such as `TEST_IDS.claimsFilter(filter)` | Tests and agents find elements by these, not by text              |
@@ -329,16 +331,16 @@ const text = messages.newClaim;
 
 Tone of the existing messages. New text should sound the same:
 
-| Rule                                                                    | Example from `src/messages/en.ts`                                       |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Sentence case, short, everyday words. Speak to "you"                    | "Pick the company your claims belong to."                               |
-| Every screen has a one-line hint under its title                        | "See your claims and whether they were approved."                       |
-| An error says what happened and what to do next. No codes, no blame     | "Can't reach the server. Check your connection and try again."          |
-| An empty state: the title states the fact, the hint gives the next step | "No company matches" / "Check the spelling or search for another name." |
-| A confirm title is a short question; the body says what will be lost    | "Discard this claim?" / "What you entered will be lost."                |
-| Buttons are verbs, with no full stop                                    | "Save claim", "Try again", "Upload now"                                 |
-| Work in progress ends with an ellipsis character                        | "Saving…", "Loading…"                                                   |
-| Fixed words                                                             | "claim", "Sign in" to enter, "Log out" to leave, "Mode of payment"      |
+| Rule                                                                    | Example from `src/messages/en.ts`                                                                                                    |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Sentence case, short, everyday words. Speak to "you"                    | "Pick the company your claims belong to."                                                                                            |
+| Every screen has a one-line hint under its title                        | "Pick the company your claims belong to."                                                                                            |
+| An error says what happened and what to do next. No codes, no blame     | "Can't reach the server. Check your connection and try again."                                                                       |
+| An empty state: the title states the fact, the hint gives the next step | "No company matches" / "Check the spelling or search for another name."                                                              |
+| A confirm title is a short question; the body says what will be lost    | "Discard this claim?" / "What you entered will be lost."                                                                             |
+| Buttons are verbs, with no full stop                                    | "Send for approval", "Try again", "Upload now"                                                                                       |
+| Work in progress ends with an ellipsis character                        | "Sending…", "Loading…"                                                                                                               |
+| Fixed words                                                             | "request" for what a person raises (some form messages still say "claim"), "Sign in" to enter, "Log out" to leave, "Mode of payment" |
 
 An error from Giddh is shown in Giddh's own words; see
 [18-error-handling.md](18-error-handling.md).

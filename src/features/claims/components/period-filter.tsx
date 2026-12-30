@@ -28,13 +28,13 @@ export function PeriodFilter({
 }: PeriodFilterProps) {
   const id = useId();
   const dateField = (end: keyof DateRange, testId: string) => (
-    <div className="flex-1">
+    <div className="flex items-center gap-2">
       <Label htmlFor={`${id}-${end}`}>{messages.claims[end]}</Label>
       <Input
         id={`${id}-${end}`}
         data-testid={testId}
         type="date"
-        className="mt-1 min-h-touch"
+        className="min-h-touch"
         value={apiToInputDate(custom[end])}
         onChange={(event) => onCustomChange({ [end]: fromInputDate(event.target.value) })}
       />
@@ -42,15 +42,14 @@ export function PeriodFilter({
   );
 
   return (
-    <div className="flex flex-col gap-3">
-      <div>
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="flex items-center gap-2">
         <Label htmlFor={`${id}-preset`}>{messages.claims.period}</Label>
         <NativeSelect
           id={`${id}-preset`}
           data-testid={TEST_IDS.claimsPeriod}
           value={preset}
           onChange={(event) => onPresetChange(event.target.value as DatePreset)}
-          className="mt-1"
         >
           {Object.values(DATE_PRESET).map((value) => (
             <option key={value} value={value}>
@@ -60,7 +59,7 @@ export function PeriodFilter({
         </NativeSelect>
       </div>
       {preset === DATE_PRESET.custom ? (
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           {dateField("from", TEST_IDS.claimsFrom)}
           {dateField("to", TEST_IDS.claimsTo)}
         </div>

@@ -74,10 +74,10 @@ What `giddhRequest` adds to every call:
 
 Built in `GIDDH_API` but **not called**:
 
-| Name                                                                      | Why not                                                                                                                                      |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GIDDH_API.receiptImage` (`/company/{company}/image/{file}`)              | Answers without any session (Q18). Receipts are read through `ledger/upload/{file}` instead ([D5](../decisions.md)).                         |
-| `GIDDH_API.claim` (`/company/{company}/pettycash-manager/ledger/{claim}`) | Giddh's docs call it "for admin"; a plain employee's access is unverified (Q8). Details come from the loaded lists ([D13](../decisions.md)). |
+| Name                                                                      | Why not                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GIDDH_API.receiptImage` (`/company/{company}/image/{file}`)              | Answers without any session (Q18). Receipts are read through `ledger/upload/{file}` instead ([D5](../decisions.md)).                                                                                                                          |
+| `GIDDH_API.claim` (`/company/{company}/pettycash-manager/ledger/{claim}`) | Giddh's docs call it "for admin"; a plain employee's access is unverified (Q8). Used by `GET /api/claims/{claim}` for a claim's lines and last change; a refusal becomes `null` and the loaded lists are used alone ([D21](../decisions.md)). |
 
 ## Schema / Shape
 

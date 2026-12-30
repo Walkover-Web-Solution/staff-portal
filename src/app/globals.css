@@ -11,6 +11,9 @@
  * Status colours meet WCAG AA (4.5:1) for text on their background.
  */
 @theme inline {
+  --color-brand-header: var(--brand-header);
+  --color-brand-header-foreground: var(--brand-header-foreground);
+  --color-page: var(--page);
   --color-status-pending: var(--status-pending);
   --color-status-pending-bg: var(--status-pending-bg);
   --color-status-approved: var(--status-approved);
@@ -68,6 +71,10 @@
   /* Brand (overridden per tenant from BrandConfig) */
   --brand-primary: #005cbb;
   --brand-primary-foreground: #ffffff;
+  --brand-header: #1a237e;
+  --brand-header-foreground: #ffffff;
+  /* The ground behind cards. Muted text still reads on it (WCAG AA). */
+  --page: oklch(0.985 0.003 250);
   /* Claim status */
   --status-pending: #92400e;
   --status-pending-bg: #fef3c7;
@@ -109,13 +116,15 @@
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
+  /* The open page in the side menu: a tint of the brand colour. */
+  --sidebar-accent: color-mix(in oklch, var(--primary) 10%, var(--sidebar));
+  --sidebar-accent-foreground: var(--primary);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
 }
 
 .dark {
+  --page: oklch(0.145 0 0);
   /* The brand colour, lightened so it reads on a dark page; dark text sits on it. */
   --primary: color-mix(in oklch, var(--brand-primary) 60%, white);
   --primary-foreground: oklch(0.145 0 0);
@@ -153,8 +162,9 @@
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
+  /* The open page in the side menu: a tint of the brand colour. */
+  --sidebar-accent: color-mix(in oklch, var(--primary) 20%, var(--sidebar));
+  --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 }

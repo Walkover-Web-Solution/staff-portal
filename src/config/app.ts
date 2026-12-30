@@ -38,6 +38,12 @@ export const APP_CONFIG = {
     /** Give the network this long before showing the saved page. */
     pageNetworkTimeoutSeconds: 4,
   },
+  /** The same amount within this many days is pointed out as a possible duplicate. */
+  similarClaimDays: 7,
+  /** Pages of 50 read around a date when looking for a duplicate. */
+  similarClaimMaxPages: 5,
+  /** Changed claims named one by one; the rest are counted. */
+  updatesShown: 5,
   /** Company and branch lists show a search box from this many rows. */
   searchFromItems: 6,
   /** Date format the Giddh API uses in bodies and responses. */

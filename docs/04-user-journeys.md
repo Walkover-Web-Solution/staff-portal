@@ -116,19 +116,22 @@ flowchart TD
 
 **Trigger:** `/petty-cash` (also where `/` redirects and where the installed app starts). · **Outcome:** the person sees their claims for a period, filtered by status.
 
-1. `src/features/claims/components/claims-screen.tsx:ClaimsScreen` waits for the gate, then shows the company and branch (`WorkspaceBar`) and the list, keyed by company and branch.
+1. `src/features/claims/components/claims-screen.tsx:ClaimsScreen` waits for the gate, then shows the spending card and the list, keyed by company and branch. The company and branch are named in the side menu ([05-navigation.md](05-navigation.md)).
 2. `src/features/claims/filters.ts:useClaimsFilters` picks the filters: the address first, then what this person last used for this company and branch, then the default (this month, all statuses).
 3. `src/features/claims/hooks.ts:usePeriod` turns the period into two dates. "This financial year to date" first loads `GET /api/financial-years`. "Custom dates" needs both dates, start on or before end.
 4. `src/features/claims/hooks.ts:useClaims` calls `GET /api/claims` with `company`, `branch`, `from`, `to` and `page=1`. A page is 50 claims (`APP_CONFIG.claimsPageSize`).
-5. Tapping a status filters the claims already loaded, in the browser. No API call ([D12](decisions.md), as the mobile app does).
+5. Tapping a status filters the claims already loaded, in the browser. No API call ([D12](decisions.md), as the mobile app does). Each status shows its count once the whole period is loaded.
+   Search and sorting work the same way (`src/features/claims/refine.ts`). Giddh can't search or sort this list, so using either loads the remaining pages of the period first ([D21](decisions.md)).
 6. "Load more" fetches the next page while `page < totalPages`. Rows are de-duplicated by `uniqueName`, because pages can overlap after a new claim.
 7. The spending chart is built from the loaded claims and says so when more can be loaded. The refresh button re-reads the session and the claims.
+8. **Download** loads the rest of the period, then saves the claims shown, in the order shown, as a CSV file on the device (`src/features/claims/export.ts:claimsToCsv`). If a page fails to load, nothing is saved and a toast says so.
+9. **Since your last visit** lists claims whose status changed since this device last showed them (`src/features/claims/updates.ts:useUpdates`). Giddh sends no notification for claims, so the app compares with what it stored. "Mark as seen" clears the notice.
 
 **State:** filters go to the address (non-default values only) and to `STORAGE_KEYS.claimsFilters`. Loaded lists sit in the query cache and are saved to the device for offline use. Claims are always refetched when the list is opened again or the tab gets focus (`APP_CONFIG.claimsStaleMs` is 0, [D14](decisions.md)).
 
 **Edge cases:**
 
-- No claims for the period and status: "No claims here". If more pages exist, the hint says to load more to keep looking.
+- No claims for the period and status: "No requests here". A search that finds nothing says "No request matches". If more pages exist, the hint says to load more to keep looking.
 - The company has no financial year for today, or the custom range is wrong: an inline message, no retry button.
 - Another tab switched company: the server answers 409 and the list shows "The company was changed in another tab" with "Try again", which re-reads the session.
 - Offline with a saved list: the list plus "These are the claims saved on this device"; refresh is disabled. Offline with nothing saved: "Nothing is saved on this device yet".
@@ -140,13 +143,15 @@ flowchart TD
 **Trigger:** tapping a row; `src/features/claims/components/claim-row.tsx:ClaimRow` links to `/petty-cash/claim?id=<uniqueName>`. · **Outcome:** a read-only view of one claim and its receipts.
 
 1. `src/features/claims/components/claim-details.tsx:ClaimDetailsScreen` reads `id` from the address and waits for the gate.
-2. `src/features/claims/create-hooks.ts:useCachedClaim` looks the claim up in the claims lists already loaded for this company and branch. There is **no API call** for one claim ([D13](decisions.md)).
-3. The screen shows transaction id (with copy), amount, status, rejection reason, type, date, account, created by and description.
+2. `src/features/claims/create-hooks.ts:useCachedClaim` looks the claim up in the claims lists already loaded for this company and branch. The claim must be in one of them.
+   `useClaimRecord` also asks `GET /api/claims/{claim}` for its lines and who changed it last. Giddh documents that call for admins (Q8), so the route answers `null` when Giddh refuses, and the screen then uses only what the list says ([D21](decisions.md)).
+3. The screen shows the claim's progress (sent, approver, Giddh books), the rejection reason, a short history, then transaction id (with copy), amount, type, date, account, created by and description.
 4. `src/features/claims/components/receipt-gallery.tsx:ReceiptGallery` shows thumbnails from `GET /api/companies/{company}/images/{file}`. A tap opens a viewer with previous and next.
+5. What can be done from here: **Correct and send again** on a rejected claim, **Raise again** on any other, and **Copy a reminder** (a text to send to the approver) on a waiting one. Comments and Withdraw are shown switched off, marked "Coming soon".
 
 **Edge cases:**
 
-- Reload or a shared link: works when a list holding the claim is saved on this device. Otherwise the screen says "Open this claim from the list" with a "Back to claims" button (Q8 in [discovery.md](discovery.md)).
+- Reload or a shared link: works when a list holding the claim is saved on this device. Otherwise the screen says "Open this request from the list" with a "Back to requests" button (Q8 in [discovery.md](discovery.md)).
 - An approved claim shows no receipts, because Giddh no longer returns them ([D14](decisions.md)).
 - A receipt that cannot load shows "This receipt can't be shown" in place of the picture.
 - A receipt that was opened before can be seen offline (kept by the service worker).
@@ -154,19 +159,20 @@ flowchart TD
 
 ## Journey: Create a claim with receipt photos
 
-**Trigger:** "New claim" on `/petty-cash` (a bottom bar on phones), or the installed app's "New expense" / "New income" shortcut. · **Outcome:** Giddh has the claim, waiting for approval, and the list shows it.
+**Trigger:** "Expense or income" in the side menu, or the installed app's "New expense" / "New income" shortcut. · **Outcome:** Giddh has the claim, waiting for approval, and the list shows it.
 
-1. `/petty-cash/new` renders `src/features/claims/components/claim-type-list.tsx:ClaimTypeList`: expense or income.
+1. The side menu opens the form directly: the type that has a draft, else expense (`src/features/claims/draft.ts:useClaimToOpen`). A switch at the top of the form changes between expense and income. `/petty-cash/new` shows the same choices as tiles (`src/features/claims/components/raise-tiles.tsx:RaiseScreen`), but no link in the app leads to it today.
 2. `/petty-cash/new/expense` or `/petty-cash/new/income` renders `src/features/claims/components/new-claim-form.tsx:NewClaimScreen`. After the gate it loads `GET /api/payment-modes`, then shows the form.
-3. The person sets the date (today by default, with Today and Yesterday shortcuts), the mode of payment (the one used last is preselected) and a description.
+3. The person sets the mode of payment (the one used last is preselected) and the date (today by default). The description is behind "Add a note (optional)".
 4. "Add expense accounts" opens `src/features/claims/components/account-picker.tsx:AccountPicker`: `GET /api/accounts` with `type`, search in the browser, tick one or more, then an amount for each.
 5. Receipt photos, handled by `src/features/claims/create-hooks.ts:useReceipts`:
    - **Choose photos** opens a file picker for JPEG, PNG or WebP, several at once.
    - **Take photo** opens the device camera on a phone or tablet (a file field with `capture="environment"`). On a computer it opens `src/features/claims/components/camera-dialog.tsx:CameraDialog`, an in-app camera that is on only while the dialog is open.
    - Each photo is checked: at most 5 per claim, an accepted type, and 2 MB. One over 2 MB is first scaled down by `src/lib/files/shrink-image.ts:shrinkImage` (longest side 2000 px, JPEG) and refused only if it is still too large ([D13](decisions.md)).
    - It uploads at once with `POST /api/receipts` (multipart field `file`) and gets back a `uniqueName`. The server checks the size and the first bytes again.
-6. **Save claim** validates (a date, a mode of payment, at least one account, every amount above zero), then calls `POST /api/claims`.
-7. On 204: the draft is dropped, a toast says "Claim saved", the claims queries are invalidated and the app opens `/petty-cash`.
+6. While the form is filled in, `src/features/claims/components/similar-notice.tsx:SimilarNotice` warns when a claim of the same type and total was already sent within 7 days of the date (`APP_CONFIG.similarClaimDays`). It never blocks.
+7. **Send for approval** validates (a date, a mode of payment, at least one account, every amount above zero), then calls `POST /api/claims`.
+8. On 204: the draft is dropped, a toast says it was sent and waits for approval, the claims queries are invalidated and the app opens `/petty-cash`.
 
 **State:** every change is written to a draft (see "Restore a half-written claim"). The mode of payment is remembered in `STORAGE_KEYS.lastPaymentMode`.
 
@@ -180,6 +186,7 @@ flowchart TD
 - Removing a photo does not delete it in Giddh; no delete call is in scope ([D13](decisions.md)).
 - Cancel asks "Discard this claim?" when anything was entered.
 - A URL with any other type than `expense` or `income` gets Next's not-found page.
+- `?correct=<id>` starts the form from a rejected claim and `?copy=<id>` from an earlier one. Accounts and amounts are filled in only when Giddh gives the claim's lines; otherwise they are typed again. Photos are always attached again. A correction is a **new** claim: nothing in Giddh links it to the rejected one.
 
 ## Journey: Write a claim offline and upload it later
 
@@ -229,7 +236,7 @@ stateDiagram-v2
 
 ## Journey: Restore a half-written claim
 
-**Trigger:** the person opens a new-claim form for which a draft exists (same person, company, branch and claim type). · **Outcome:** the form is filled as they left it.
+**Trigger:** the person opens a new-claim form for which a draft exists (same person, company, branch and claim type; a correction or a copy has a draft of its own). · **Outcome:** the form is filled as they left it.
 
 1. While typing, every change is saved by `src/features/claims/draft.ts:claimDraft` under `STORAGE_KEYS.claimDraft` (localStorage), but only once there is a description, an account or a photo.
 2. A draft holds the date, mode of payment, description, accounts with amounts, and photos already uploaded (name and `uniqueName`). A photo still waiting for a connection is not kept.

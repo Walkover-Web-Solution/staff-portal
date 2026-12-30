@@ -229,4 +229,16 @@ Found while writing the doc set on 2026-12-25. The entries above are left as wri
 
 **Checked:** the script against a stand-in for Embarko's API on one machine (live, failed build, refused upload, wrong key, no key, server unreachable), its package compared file by file with the last hand upload, and a second reviewer's read of the workflow, whose findings are fixed. **Not checked before the merge:** the workflow itself, which GitHub runs only once it is on `main`, and a real upload from it.
 
+## D21. The version live on 29 December becomes the code in git (2026-12-30)
+
+- **Asked for:** "Move it back to v16 … v16 code is deploy in embarko directly, those code not sync with git, now open PR to sync it and live will be on v16".
+- **What happened.** Embarko versions v14, v15 and v16 were uploaded from the Embarko dashboard on 2026-12-29 and never reached git. On 2026-12-30 the Deploy workflow was started by hand on an unchanged `main` and replaced v16 with the older code, as v17. v16 was restored in Embarko the same day, and Embarko lists the restore as v18.
+- **Choice.** `src/`, `public/` and `scripts/` are v16's files exactly as Embarko kept them. What the deploy package leaves out (`docs/`, `e2e/`, `.github/` and the rest of `LEFT_OUT` in `scripts/deploy-embarko.mjs`) is absent from that copy on purpose, so git's own files stay.
+- **What it adds.** A side menu with the company switcher; "Requests" as the word for claims on most screens; search, sorting, counts and a CSV download on the list; "Since your last visit"; progress and history on a claim; "Correct and send again", "Raise again" and "Copy a reminder"; a warning about a possible duplicate; and previews of nine parts that do not work yet.
+- **Beyond parity, on purpose.** Several of these are not in the mobile app ([01-product-vision.md](01-product-vision.md)). The previews hold no figures and no working field, so no endpoint or data is made up.
+- **One more Giddh call.** `GET /api/claims/{claim}` reads one claim in full. Giddh documents it for admins and access for a plain employee is still unverified (Q8), so a refusal is answered with `null` and never ends the session.
+- **What it drops from the version before.** The "New claim" button on the list, the Today and Yesterday buttons on the date, the "Expense or income?" page as a step, the status row on claim details, the logo mark with the app name in the header, and the company bar above the list. Which of these come back is the owner's choice.
+- **The reasons** behind the individual design choices were not recorded when v14 to v16 were made. They are not guessed here.
+- **Still true from D20:** a merge replaces whatever is live, so an upload from the dashboard is lost at the next merge unless it is in git first.
+
 <!-- verify:ignore-end -->

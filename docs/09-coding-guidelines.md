@@ -79,7 +79,7 @@ Where a file goes is in [08-folder-structure.md](08-folder-structure.md).
   in [docs/AGENTS.md](AGENTS.md) section 2.
 - Add `"use client"` when the file uses a hook, an event handler or a browser API.
   Display-only pieces have no directive and work on both sides: `PageHeader`,
-  `EmptyState`, `StatusBadge`, `ClaimRow`, `SpendingChart`.
+  `EmptyState`, `SoonBadge`, `ClaimRow`, `SpendingChart`.
 - A module that must never reach the browser starts with `import "server-only"`:
   `src/config/env.ts`, `src/lib/auth/session.ts`, `src/lib/api/giddh-client.ts`,
   `src/lib/api/route-handler.ts` and each feature's `server.ts`. A unit test of such a

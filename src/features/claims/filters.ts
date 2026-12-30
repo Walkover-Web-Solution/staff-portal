@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
-import { CLAIM_FILTER, type ClaimFilter } from "@/constants/claims";
+import { CLAIM_FILTER, CLAIM_SORT, type ClaimFilter, type ClaimSort } from "@/constants/claims";
 import { DATE_PRESET, type DatePreset, DEFAULT_DATE_PRESET } from "@/constants/date-presets";
 import { STORAGE_KEYS } from "@/constants/storage-keys";
 import { URL_PARAM } from "@/constants/url-params";
@@ -19,6 +19,12 @@ const filtersSchema = z.object({
   from: z.string().catch(""),
   to: z.string().catch(""),
   status: z.enum(CLAIM_FILTER).catch(CLAIM_FILTER.all),
+  /** Null keeps the order Giddh sends. */
+  sort: z
+    .enum(Object.keys(CLAIM_SORT) as ClaimSort[])
+    .nullable()
+    .catch(null),
+  search: z.string().catch(""),
 });
 export type ClaimsFilters = z.infer<typeof filtersSchema>;
 
@@ -27,18 +33,24 @@ export const DEFAULT_CLAIMS_FILTERS: ClaimsFilters = {
   from: "",
   to: "",
   status: CLAIM_FILTER.all,
+  sort: null,
+  search: "",
 };
 
 /** Filters named in the address, or null when it names none. */
 export function filtersFromUrl(): ClaimsFilters | null {
   const period = readUrlParam(URL_PARAM.period);
   const status = readUrlParam(URL_PARAM.status);
-  if (period === null && status === null) return null;
+  const sort = readUrlParam(URL_PARAM.sort);
+  const search = readUrlParam(URL_PARAM.search);
+  if ([period, status, sort, search].every((value) => value === null)) return null;
   return filtersSchema.parse({
     period: period ?? undefined,
     status: status ?? undefined,
     from: readUrlParam(URL_PARAM.from) ?? "",
     to: readUrlParam(URL_PARAM.to) ?? "",
+    sort,
+    search: search ?? "",
   });
 }
 
@@ -50,11 +62,13 @@ export function filtersToUrl(filters: ClaimsFilters): Record<string, string | nu
     [URL_PARAM.status]: filters.status === CLAIM_FILTER.all ? null : filters.status,
     [URL_PARAM.from]: custom ? filters.from : null,
     [URL_PARAM.to]: custom ? filters.to : null,
+    [URL_PARAM.sort]: filters.sort,
+    [URL_PARAM.search]: filters.search || null,
   };
 }
 
 /**
- * Period and status of the claims list. The address wins when it names
+ * Period, status, order and search of the claims list. The address wins when it names
  * filters (a reload or a shared link); otherwise the list opens the way this
  * person left it for this company and branch.
  * Rendered only in the browser, after the first render (WorkspaceGate).
@@ -70,12 +84,15 @@ export function useClaimsFilters(scope: Workspace) {
   const update = (changes: Partial<ClaimsFilters>) => {
     const next = { ...filters, ...changes };
     setFilters(next);
-    writeStored(key, next);
+    // A search is for now only: coming back later must not hide claims.
+    writeStored(key, { ...next, search: "" });
   };
   return {
     filters,
     setPeriod: (period: DatePreset) => update({ period }),
     setCustom: (range: Partial<DateRange>) => update(range),
     setStatus: (status: ClaimFilter) => update({ status }),
+    setSort: (sort: ClaimSort | null) => update({ sort }),
+    setSearch: (search: string) => update({ search }),
   };
 }

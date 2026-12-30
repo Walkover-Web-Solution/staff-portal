@@ -71,6 +71,10 @@ export const claimFormSchema = z.object({
 });
 export type ClaimForm = z.infer<typeof claimFormSchema>;
 
+/** The sum of the amounts filled in so far. */
+export const totalOf = (items: readonly { amount: number }[]): number =>
+  items.reduce((sum, { amount }) => sum + (Number.isFinite(amount) ? amount : 0), 0);
+
 /** Body of POST /api/claims: the form, plus what the form can't know by itself. */
 export const createClaimSchema = claimFormSchema.extend({
   ...workspaceSchema.shape,

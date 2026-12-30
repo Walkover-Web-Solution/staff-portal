@@ -4,6 +4,7 @@ import { apiClient } from "@/lib/api";
 import type { FinancialYear } from "@/lib/formatters/date-range";
 
 import type { Account, CreateClaimInput } from "./create-schema";
+import type { ClaimRecord } from "./record";
 import type { ClaimsPage, ClaimsQuery, Workspace } from "./schema";
 
 const withQuery = (url: string, query: Record<string, string>) =>
@@ -16,6 +17,8 @@ export const claimsApi = {
       withQuery(API_ROUTES.claims, { ...scope, page: String(page) }),
       signal,
     ),
+  record: (scope: Workspace, claimId: string, signal?: AbortSignal) =>
+    apiClient.get<ClaimRecord | null>(withQuery(API_ROUTES.claim(claimId), scope), signal),
   financialYears: (signal?: AbortSignal) =>
     apiClient.get<FinancialYear[]>(API_ROUTES.financialYears, signal),
   paymentModes: (scope: Workspace, signal?: AbortSignal) =>

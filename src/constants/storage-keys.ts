@@ -24,10 +24,13 @@ export const STORAGE_KEYS = {
   owner: "user:owner",
   /** Period and status last used on the claims list. */
   claimsFilters: (scope: Scope) => scoped("filters", scope),
+  /** The status each claim had when last seen, to tell what changed since. */
+  seenStatuses: (scope: Scope) => scoped("seen", scope),
   /** Mode of payment last used, offered again in the next claim. */
   lastPaymentMode: (scope: Scope) => scoped("payment-mode", scope),
   /** A claim that was started and not saved yet. */
-  claimDraft: (scope: Scope, type: string) => `${scoped("draft", scope)}:${type}`,
+  claimDraft: (scope: Scope, type: string, correcting = "") =>
+    [scoped("draft", scope), type, correcting].filter(Boolean).join(":"),
 } as const;
 
 /** IndexedDB, used for what does not fit in plain storage: photos waiting to upload. */

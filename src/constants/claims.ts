@@ -48,3 +48,49 @@ export const RECEIPT_UPLOAD_FIELD = "file";
 
 /** Groups offered as payment modes (API_USAGE_GUIDE #14). */
 export const PAYMENT_MODE_GROUPS = ["cash", "bankaccounts", "loanandoverdraft"] as const;
+
+/** Columns of the claims list, all of which can be sorted. */
+export const SORT_COLUMN = {
+  request: "request",
+  type: "type",
+  raisedBy: "raisedBy",
+  date: "date",
+  amount: "amount",
+  status: "status",
+} as const;
+export type SortColumn = (typeof SORT_COLUMN)[keyof typeof SORT_COLUMN];
+
+export const SORT_DIRECTION = { ascending: "asc", descending: "desc" } as const;
+export type SortDirection = (typeof SORT_DIRECTION)[keyof typeof SORT_DIRECTION];
+
+export type ClaimSort = `${SortColumn}-${SortDirection}`;
+
+/** Every order the list can take, by the name used in the address. */
+export const CLAIM_SORT = Object.fromEntries(
+  Object.values(SORT_COLUMN).flatMap((column) =>
+    Object.values(SORT_DIRECTION).map((direction) => [
+      `${column}-${direction}`,
+      { column, direction },
+    ]),
+  ),
+) as Record<ClaimSort, { column: SortColumn; direction: SortDirection }>;
+
+/** Dates and amounts start with the newest and largest; words start at A. */
+const FIRST_DIRECTION: Record<SortColumn, SortDirection> = {
+  request: SORT_DIRECTION.ascending,
+  type: SORT_DIRECTION.ascending,
+  raisedBy: SORT_DIRECTION.ascending,
+  date: SORT_DIRECTION.descending,
+  amount: SORT_DIRECTION.descending,
+  status: SORT_DIRECTION.ascending,
+};
+
+/** One press sorts, the next turns it round, the third goes back to Giddh's own order. */
+export function nextSort(column: SortColumn, current: ClaimSort | null): ClaimSort | null {
+  const first = FIRST_DIRECTION[column];
+  const second =
+    first === SORT_DIRECTION.ascending ? SORT_DIRECTION.descending : SORT_DIRECTION.ascending;
+  if (current === `${column}-${first}`) return `${column}-${second}`;
+  if (current === `${column}-${second}`) return null;
+  return `${column}-${first}`;
+}

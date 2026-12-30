@@ -1,8 +1,9 @@
 "use client";
 
-import { Camera, CloudOff, ImagePlus, X } from "lucide-react";
+import { Camera, CloudOff, ImagePlus, ScanText, X } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { SoonBadge } from "@/components/shared/soon-badge";
 import { Button } from "@/components/ui/button";
 import { APP_CONFIG } from "@/config/app";
 import { TEST_IDS } from "@/constants/test-ids";
@@ -136,6 +137,17 @@ export function ReceiptsField({ receipts }: { receipts: ReturnType<typeof useRec
         >
           <ImagePlus aria-hidden />
           {text.addReceipt}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled
+          data-testid={TEST_IDS.plannedScan}
+          className="col-span-2 min-h-touch disabled:opacity-100"
+        >
+          <ScanText aria-hidden />
+          {messages.plannedPage.scan}
+          <SoonBadge />
         </Button>
       </div>
       <CameraDialog

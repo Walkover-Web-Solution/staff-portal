@@ -41,6 +41,8 @@ export const viewport: Viewport = {
 const brandStyle = {
   "--brand-primary": brand.theme.primary,
   "--brand-primary-foreground": brand.theme.primaryForeground,
+  "--brand-header": brand.theme.header,
+  "--brand-header-foreground": brand.theme.headerForeground,
 } as CSSProperties;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
